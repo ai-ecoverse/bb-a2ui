@@ -99,6 +99,9 @@ const Image = createComponentImplementation(ImageApi, ({ props }) => {
   );
 });
 
+/** What only opens a dialog has nothing to tell the agent. */
+const leadsToDialog = (event: Event) => event.composedPath().some((element) => element instanceof Element && element.classList.contains("a2ui-modal-trigger"));
+
 const Button = createComponentImplementation(ButtonApi, ({ props, buildChild, context }) => {
   const sending = useSending();
   const component = context.componentModel.id + (context.dataContext.path === "/" ? "" : context.dataContext.path);
@@ -111,7 +114,7 @@ const Button = createComponentImplementation(ButtonApi, ({ props, buildChild, co
       disabled={!isValid || state === "sending" || state === "sent"}
       aria-live="polite"
       onClick={(event) => {
-        if (!event.isTrusted) return;
+        if (!event.isTrusted || leadsToDialog(event.nativeEvent)) return;
         sending.begin(component, event.currentTarget.textContent ?? "");
         props.action();
       }}

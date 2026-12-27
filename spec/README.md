@@ -84,9 +84,13 @@ All of A2UI's basic catalog, and:
 `charts` and `numbers` in `samples/index.json` say how rows become marks and
 how numbers are written.
 
+A tap on a picture opens it large, except in a `Button` and with the variants
+`icon` and `avatar`.
+
 ## Answers
 
-Only a tap on a `Button` with an `event` sends something. The plugin's `send`
+Only a tap on a `Button` with an `event` sends something. As the `trigger` of a
+`Modal` it only opens that. The plugin's `send`
 takes it, with the place of the surface:
 
 ```json
