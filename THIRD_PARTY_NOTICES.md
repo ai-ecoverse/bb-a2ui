@@ -6,6 +6,9 @@ The built plugin contains these packages. Each keeps its own licence.
 - @a2ui/web_core 0.19.1, Apache-2.0
 - dompurify 3.5.2, Apache-2.0
 
+`spec/a2ui/common_types.json` is a copy from A2UI v1.0
+(https://github.com/a2ui-project/a2ui), Apache-2.0.
+
 
                                  Apache License
                            Version 2.0, January 2004

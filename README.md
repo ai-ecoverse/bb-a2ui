@@ -5,6 +5,9 @@ options to pick from, and forms whose answer comes back to the agent. They
 describe them in [A2UI](https://a2ui.org) v1.0, and bb draws them in its own
 look. No HTML and no script from the agent runs.
 
+![A comparison of two pictures, a report, a form and two options, light](docs/surfaces-light.png)
+![The same in the dark](docs/surfaces-dark.png)
+
 ## In a thread
 
 - An `a2ui` fenced block is drawn in the message when it closes.
@@ -13,20 +16,23 @@ look. No HTML and no script from the agent runs.
 - A tap on a button sends a message: the person reads its words, the agent
   also gets the A2UI action. While the agent works, the message waits.
 
-The skill in `skills/a2ui` teaches this to every agent.
+- `bb a2ui check reports/builds.a2ui.json` says what is wrong with a file.
 
-## Catalog
-
-`https://getbb.app/a2ui/catalogs/bb/v1` is A2UI's basic catalog plus `Table`,
-`Chart`, `Compare` and `Badge`. The identifier is a name, not an address.
+The skill in `skills/a2ui` teaches this to every agent. It leaves what must be
+clicked through or moved to `inline-vis`; those pages stay as they are.
 
 ## Parts
 
-- `lib/surface.ts` reads and checks what an agent wrote. It has no
-  dependencies, so that other clients can follow the same rules.
+- `spec/` is the format, bb's four components `Table`, `Chart`, `Compare` and
+  `Badge` as JSON Schema, and samples. DoubbleVision reads the same.
+- `lib/surface.ts` reads and checks what an agent wrote; `lib/components.ts`
+  checks each component. Neither draws anything.
 - `lib/action.ts` turns a tap into a message.
 - `lib/catalog.tsx`, `lib/styles.ts` hold the components and bb's theme.
 - `server.ts` sends, remembers what was sent, and reads files.
+
+The catalog's identifier, `https://getbb.app/a2ui/catalogs/bb/v1`, is a name,
+not an address.
 
 ## Work on it
 

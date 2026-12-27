@@ -1,6 +1,6 @@
 ---
 name: a2ui
-description: "Answer with a drawn interface in the chat instead of an HTML page: a table, chart, before/after pictures, options to pick from, or a form whose answer comes back to you. Use an a2ui fenced block, or an .a2ui.json file for something large or lasting. Prefer this over inline-vis."
+description: "Answer with a drawn interface in the chat instead of an HTML page: a table, chart, before/after pictures, options to pick from, or a form whose answer comes back to you. Use an a2ui fenced block, or an .a2ui.json file for something large or lasting. Try this before inline-vis, which is only for what must be clicked through or moved."
 ---
 
 # A2UI surfaces
@@ -21,9 +21,12 @@ in** something. Plain text stays plain text.
 | choose one of a few things | a `Card` with a `Button` each |
 | answer several questions at once | `ChoicePicker`, `CheckBox`, `TextField`, `Slider`, one `Button` |
 
-It can't draw freely. For a mockup or a diagram, make a picture of it and show
-it with `Image`. Only for something the reader must play with, such as a
-clickable prototype or a map, use the `inline-vis` skill.
+Try a surface first. HTML (the `inline-vis` skill) is right only for what the
+reader must click through or move and these components can't do: an explorer,
+a calculator, 3D, a prototype to try. Then say in one line what to do with it.
+
+A mockup or diagram that is only looked at is a picture: make one and show it
+with `Image`. For two or more, use `Compare` or a `Card` each with a `Button`.
 
 ## In the reply
 
@@ -137,5 +140,9 @@ to correct one, write a new one.
 ## Limits
 
 A block holds up to 128 KB, a file 1 MB, both 400 components and 24 levels.
-What doesn't follow the rules is not drawn at all: the reader sees "This
-surface can't be shown."
+Properties a component doesn't have are ignored. A faulty component is left
+out, and the reader sees "Part of this can't be shown." If the message itself
+is wrong, they see only "This surface can't be shown."
+
+`bb a2ui check reports/builds.a2ui.json` says what is wrong with a file
+(`--source workspace` for one in the project).
