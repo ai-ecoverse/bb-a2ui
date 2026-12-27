@@ -67,7 +67,7 @@ Everything takes an optional `weight` (its share of a `Row`). `*` = required.
 | `Icon` | `name`*, such as `check`, `warning`, `info`, `star` |
 | `Video`, `AudioPlayer` | `url`* |
 | `Table` | `columns`* `[{"label","align"}]`, `rows`* (rows of texts and numbers) |
-| `Chart` | `kind`* `bar`, `line`, `area`, `point`; `data`* (objects), `x`*, `y`* (their keys), `series`, `title`, `unit`, `horizontal`, `height` |
+| `Chart` | `kind`* `bar`, `line`, `area`, `point`; `data`* (objects), `x`*, `y`* (one key each), `series` (the key that tells several lines or bars apart), `title`, `unit`, `horizontal`, `height` |
 | `Compare` | `before`*, `after`* `{"url","label"}`, `description` |
 | `Badge` | `text`*, `tone`: `neutral`, `good`, `warning`, `bad`, `accent` |
 | `Button` | `child`* (id of a `Text`), `action`*, `variant`: `primary`, `borderless` |
@@ -77,7 +77,9 @@ Everything takes an optional `weight` (its share of a `Row`). `*` = required.
 | `Slider` | `label`, `min`, `max`*, `value`*, `steps` |
 | `DateTimeInput` | `label`, `value`*, `enableDate`, `enableTime` |
 
-A chart takes up to six series. Two measures of different size are two charts.
+A chart with several lines has one object for each point of each line, all with
+the same keys: `{"day":"Mon","run":"Before","min":14.5}` with `"x":"day"`,
+`"y":"min"`, `"series":"run"`. It takes up to six series. Two measures of different size are two charts.
 
 ## Pictures
 

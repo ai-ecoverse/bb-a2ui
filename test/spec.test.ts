@@ -24,7 +24,7 @@ describe("surfaces", () => {
   });
   it.each(index.surfaces.map((surface: any) => [surface.file, surface]) as [string, any][])("%s", (file, expected: any) => {
     const read = readSurface(text(file), { check: checkComponent });
-    if (!expected.ok) return expect(read).toEqual({ ok: false, reason: expected.reason });
+    if (!expected.ok) return expect(read).toMatchObject({ ok: false, reason: expected.reason });
     if (!read.ok) throw new Error(read.reason);
     expect([...read.kinds].sort()).toEqual(expected.kinds);
     expect([read.hasMissing, read.hasActions]).toEqual([expected.hasMissing, expected.hasActions]);

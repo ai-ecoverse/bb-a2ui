@@ -140,7 +140,7 @@ export default async function plugin(bb: BbPluginApi) {
             const text = await textOf(await find({ threadId, file: positionals.file, source: options.source }));
             if (text === null) return { exitCode: 1, stdout: "There is no such file.\n" };
             const read = readSurface(text, { maxBytes: LIMITS.fileBytes, check: checkComponent });
-            if (!read.ok) return { exitCode: 1, stdout: `Not drawn: ${read.reason}\n` };
+            if (!read.ok) return { exitCode: 1, stdout: `${[`Not drawn: ${read.reason}`, ...read.problems].join("\n")}\n` };
             const left = read.hasMissing && read.problems.length === 0 ? ["A component names a child that isn't there."] : read.problems;
             const pictures = await picturesMissing(threadId, read.messages);
             if (left.length + pictures.length > 0) return { exitCode: 1, stdout: `Drawn in part\n${[...left, ...pictures].join("\n")}\n` };

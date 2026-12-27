@@ -34,6 +34,8 @@ export type Reason = "too-large" | "not-json" | "too-many-messages" | "not-a-mes
 export interface BrokenSurface {
   ok: false;
   reason: Reason;
+  /** What is wrong with the parts of it, as in `SurfaceText`. */
+  problems: string[];
 }
 
 /** Looks at one component: gives it back as it is used, or says what is wrong with it. */
@@ -203,8 +205,8 @@ function follow(messages: Json[]): { kinds: string[]; hasMissing: boolean; isEnd
   return { kinds: [...new Set([...parts.values()].map((part) => String(part["component"])))], hasMissing, isEndless, hasRoot: parts.has("root") };
 }
 
-function broken(reason: Reason): BrokenSurface {
-  return { ok: false, reason };
+function broken(reason: Reason, problems: string[] = []): BrokenSurface {
+  return { ok: false, reason, problems };
 }
 
 export function readSurface(
@@ -249,7 +251,7 @@ export function readSurface(
   const problems: string[] = [];
   const repaired = checked(repairIds(messages), check, problems);
   const { kinds, hasMissing, isEndless, hasRoot } = follow(repaired);
-  if (!hasRoot) return broken("no-root");
+  if (!hasRoot) return broken("no-root", problems);
   if (isEndless) return broken("endless");
   return {
     ok: true,

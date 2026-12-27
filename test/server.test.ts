@@ -91,6 +91,7 @@ describe("bb a2ui check", () => {
     expect(read).toHaveBeenLastCalledWith({ path: "/data/thr/reports/a.a2ui.json", rootPath: "/data/thr", hostId: "h" });
     expect(await check(create({ id: "root", component: "Column", children: ["a"] }, { id: "a", component: "Slider", value: 1 }))).toEqual([1, expect.stringMatching(/^Drawn in part\na: .*max/)]);
     expect(await check({})).toEqual([1, "Not drawn: not-a-message\n"]);
+    expect(await check(create({ id: "root", component: "Chart", kind: "line", data: [], x: "day", y: ["before", "now"] }))).toEqual([1, expect.stringMatching(/^Not drawn: no-root\nroot: .*\by\b/)]);
     expect((await harness.behavior.runCli(["check", "a.a2ui.json"])).exitCode).toBe(2);
   });
   it("names pictures that nobody would see", async () => {
