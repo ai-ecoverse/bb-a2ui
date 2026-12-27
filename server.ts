@@ -8,7 +8,7 @@ import {
 } from "@get-bb/plugin-sdk";
 import { actionForAgent, actionWords, CONTEXT_BYTES } from "./lib/action";
 import { checkComponent } from "./lib/components";
-import { LIMITS, mapFileAddresses, readSurface } from "./lib/surface";
+import { LIMITS, mapFileAddresses, readPath, readSurface } from "./lib/surface";
 import { rpcContract, type Sent, type SurfaceTarget } from "./contract";
 
 export type { rpcContract } from "./contract";
@@ -45,7 +45,9 @@ export default async function plugin(bb: BbPluginApi) {
   }
 
   async function find({ threadId, file, source }: { threadId: string; file: string; source: "workspace" | "thread-storage" }): Promise<SurfaceTarget> {
-    const path = relativePath(file);
+    const written = readPath(file.replaceAll("\\", "/"));
+    if (written === null) throw new Error("A surface file stays inside its folder.");
+    const path = relativePath(written);
     if (source === "thread-storage") return { kind: source, threadId, path };
     const thread = await bb.sdk.threads.get({ threadId });
     if (thread.environmentId === null) throw new Error("This thread has no folder.");

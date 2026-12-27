@@ -262,13 +262,28 @@ export function readSurface(
   };
 }
 
+/**
+ * A path an agent wrote, without its percent-encoding. Null for one that leaves its folder, also
+ * once it is decoded a second time: whoever gets the request may read `%2e%2e` as `..`.
+ */
+export function readPath(written: string): string | null {
+  let path: string;
+  try {
+    path = decodeURIComponent(written);
+  } catch {
+    return null;
+  }
+  if (path === "" || path.startsWith("/") || /%(?:2e|2f|5c)/i.test(path) || /[\\\p{Cc}]/u.test(path)) return null;
+  return path.split("/").includes("..") ? null : path;
+}
+
 /** Addresses of the thread's own files, as `thread-storage:reports/a.png` or `workspace:docs/a.png`. */
 export function mapFileAddresses(value: unknown, address: (source: "workspace" | "thread-storage", path: string) => string | null): unknown {
   if (typeof value === "string") {
     const match = /^(workspace|thread-storage):(?!\/\/)([^\s?#]+)$/.exec(value);
     if (match === null) return value;
-    const path = match[2]!;
-    if (path.startsWith("/") || path.split("/").includes("..")) return "";
+    const path = readPath(match[2]!);
+    if (path === null) return "";
     return address(match[1] as "workspace" | "thread-storage", path) ?? "";
   }
   if (Array.isArray(value)) return value.map((item) => mapFileAddresses(item, address));

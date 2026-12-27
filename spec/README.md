@@ -69,8 +69,10 @@ Nothing an agent writes is ever run.
 ## Addresses
 
 `thread-storage:shots/a.png` and `workspace:docs/a.png` name the thread's own
-files, wherever a text is nothing but such an address. A path that leaves its
-folder becomes empty. A client loads these files the way it loads its other
+files, wherever a text is nothing but such an address. Percent-encoding is taken
+out first, here and in the `file` of a line. A path that is not valid then, still
+hides a `.`, `/` or `\` behind a second encoding, or leaves its folder becomes
+empty. A client loads these files the way it loads its other
 files. Links open by a tap only.
 
 ## Components

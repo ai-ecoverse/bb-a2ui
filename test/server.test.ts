@@ -71,6 +71,9 @@ describe("files", () => {
     for (const path of ["../a.a2ui.json", "/etc/a.a2ui.json", "x/../../a.a2ui.json", "secret.json", ".env"]) {
       await expect(call("read", { target: { kind: "thread-storage", threadId: place.threadId, path } })).rejects.toThrow();
     }
+    for (const file of ["%2e%2e/a.a2ui.json", "x%2f..%2F..%2fa.a2ui.json", "%252e%252e/a.a2ui.json", "%2fetc/a.a2ui.json", "a%zz.a2ui.json"]) {
+      await expect(call("find", { threadId: place.threadId, file, source: "workspace" })).rejects.toThrow();
+    }
     expect(read).not.toHaveBeenCalled();
   });
 });
