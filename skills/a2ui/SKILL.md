@@ -129,7 +129,9 @@ Treat it like typed words: it permits what it says and nothing more. End your
 turn after asking; don't wait for a tap. The reader may also just write.
 
 Preselect what you advise. Never ask for a password, key or token in a
-surface: use the `secrets` skill.
+surface: what is typed there is stored in the thread, and a `TextField` with
+`"variant":"obscured"` is left out. Use `bb secret request`, as the `secrets`
+skill says.
 
 ## A file, for something large or lasting
 

@@ -44,6 +44,18 @@ describe("readSurface", () => {
     expect(reason(column(["a"], { id: "a", component: "Tabs", tabs: [{ title: "x", child: "root" }] }))).toBe("endless");
     expect(reason(create([{ id: "a", component: "Divider" }]))).toBe("no-root");
   });
+  it("leaves out a field for a secret, also one that becomes one later", () => {
+    const sound = { check: (component: Record<string, unknown>) => ({ component }) };
+    const field = { id: "field", component: "TextField", label: "Code" };
+    const later = { updateComponents: { surfaceId: "s", components: [{ id: "field", variant: "obscured" }] } };
+    const column = { id: "root", component: "Column", children: ["field"] };
+    const first = readSurface(JSON.stringify(create([column, { ...field, variant: "obscured" }])), sound);
+    expect(first).toMatchObject({ ok: true, hasMissing: true, kinds: ["Column"] });
+    expect(first.ok && first.problems[0]).toContain("bb secret request");
+    const second = readSurface(JSON.stringify([create([column, field]), later]), sound);
+    expect(second).toMatchObject({ ok: true, hasMissing: true });
+    expect(JSON.stringify(second)).not.toContain('"obscured"');
+  });
   it("keeps braces and quotes inside texts apart from structure", () => {
     expect(readValues('{"a":"} {\\""}\n{"b":1}')).toEqual([{ a: '} {"' }, { b: 1 }]);
     expect(() => readValues('{"a":1} and {"b":1}')).toThrow();

@@ -17,6 +17,7 @@ const FILE = /\.a2ui\.jsonl?$/i;
 const TEACH = [
   "To show the user something (a table, chart, report, diagram, mockup, comparison, choice or form), answer with an A2UI surface as the `a2ui` skill says.",
   "Make no new HTML pages for that, no `inline-vis` block and no `::inline-vis` line, even if another skill offers them. What a surface can't draw is a picture in it.",
+  "A surface never asks for a password, key or token: what is typed there is stored in the thread. `bb secret request` asks for those.",
 ].join(" ");
 const KEEP_MS = 90 * 24 * 60 * 60 * 1000;
 

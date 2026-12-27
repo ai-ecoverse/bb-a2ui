@@ -75,7 +75,7 @@ function Drawn({ read, place, address }: { read: SurfaceText; place: Place; addr
     rpc.call("sent", { threadId, messageId, index }).then(({ sent: before }) => {
       if (!live || before.length === 0) return;
       const data = before.at(-1)?.data;
-      if (data !== undefined && !read.hasObscured) surface.dataModel.set("/", data);
+      if (data !== undefined) surface.dataModel.set("/", data);
       setSent(new Map(before.map((entry: Sent) => [entry.component, "sent" as const])));
     }, () => undefined);
     return () => { live = false; };
@@ -94,7 +94,7 @@ function Drawn({ read, place, address }: { read: SurfaceText; place: Place; addr
     mark("sending");
     setNotice(null);
     const { name, surfaceId, timestamp, context, userMessage } = action;
-    const data = read.hasObscured ? undefined : surface.dataModel.get("/");
+    const data = surface.dataModel.get("/");
     rpc.call("send", {
       place: { threadId, messageId, index },
       label: tap.label,

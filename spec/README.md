@@ -50,7 +50,10 @@ one after another. In this order:
    until the id is free. References in `child`, `children`, `trigger`,
    `content` and `componentId` follow. Actions, paths and texts stay.
 4. **Every component is checked** against its schema. A property it doesn't
-   have is dropped. A faulty or unknown component is left out.
+   have is dropped. A faulty or unknown component is left out. So is a
+   `TextField` with the variant `obscured`: what is typed into a surface goes
+   into the thread as text, so a surface can't ask for a secret. An
+   `updateComponents` with nothing left in it is left out as a whole.
 5. The components are followed from `root`. Without a root, or if one contains
    itself, the surface is refused.
 
@@ -113,6 +116,5 @@ works, the message waits (`queued`); an archived thread gets none
 (`archived`).
 
 `sent` gives back what was sent from a place, with the data, so that the
-button says "Sent" in every client and after a reload. Data isn't kept if the
-surface has an `obscured` field. When the person changes an answer, the button
-can be tapped again.
+button says "Sent" in every client and after a reload. When the person changes
+an answer, the button can be tapped again.

@@ -22,7 +22,6 @@ export interface SurfaceText {
   messages: Json[];
   /** Whether anything in it can be sent to the agent. */
   hasActions: boolean;
-  hasObscured: boolean;
   /** The kinds of component in use, and whether one is named that isn't there. */
   kinds: string[];
   hasMissing: boolean;
@@ -133,13 +132,20 @@ function repairIds(messages: Json[]): Json[] {
   return each((component) => walk(component, false) as Json);
 }
 
+const SECRET = "a surface can't ask for a secret; use `bb secret request`";
+
+/** What is typed into a surface goes into the thread as text, so there is no field for a secret. */
+function asksForSecret(component: Json): boolean {
+  return component["component"] === "TextField" && component["variant"] === "obscured";
+}
+
 function checked(messages: Json[], check: ComponentCheck | undefined, problems: string[]): Json[] {
   if (check === undefined) return messages;
   const kinds = new Map<unknown, unknown>();
-  return messages.map((message) => {
+  return messages.flatMap((message) => {
     const kind = KINDS.find((name) => name in message)!;
     const body = message[kind] as Json;
-    if (!Array.isArray(body["components"])) return message;
+    if (!Array.isArray(body["components"])) return [message];
     const components = body["components"].flatMap((item: unknown) => {
       if (!isObject(item) || typeof item["id"] !== "string") {
         problems.push("A component has no id.");
@@ -147,7 +153,7 @@ function checked(messages: Json[], check: ComponentCheck | undefined, problems: 
       }
       // An update may leave out what kind of component it is.
       const component = "component" in item ? item : { ...item, component: kinds.get(item["id"]) };
-      const result = check(component);
+      const result = asksForSecret(component) ? { problem: SECRET } : check(component);
       if ("problem" in result) {
         problems.push(`${item["id"]}: ${result.problem}`);
         return [];
@@ -155,7 +161,9 @@ function checked(messages: Json[], check: ComponentCheck | undefined, problems: 
       kinds.set(item["id"], component["component"]);
       return [result.component];
     });
-    return { ...message, [kind]: { ...body, components } };
+    // A2UI refuses an update of nothing, and the rest of the surface with it.
+    if (kind === "updateComponents" && components.length === 0) return [];
+    return [{ ...message, [kind]: { ...body, components } }];
   });
 }
 
@@ -243,13 +251,11 @@ export function readSurface(
   const { kinds, hasMissing, isEndless, hasRoot } = follow(repaired);
   if (!hasRoot) return broken("no-root");
   if (isEndless) return broken("endless");
-  const all = JSON.stringify(repaired);
   return {
     ok: true,
     surfaceId,
     messages: repaired,
-    hasActions: all.includes('"event":{'),
-    hasObscured: all.includes('"variant":"obscured"'),
+    hasActions: JSON.stringify(repaired).includes('"event":{'),
     kinds,
     hasMissing: hasMissing || problems.length > 0,
     problems,
