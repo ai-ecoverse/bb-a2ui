@@ -271,3 +271,10 @@ export function mapFileAddresses(value: unknown, address: (source: "workspace" |
   }
   return value;
 }
+
+/** What stands for the message when a surface is in a file: another one as soon as the file says something else. */
+export function filePlace(path: string, text: string): string {
+  let hash = 5381;
+  for (let index = 0; index < text.length; index += 1) hash = ((hash << 5) + hash + text.charCodeAt(index)) | 0;
+  return `file:${path}:${(hash >>> 0).toString(36)}`.slice(-200);
+}

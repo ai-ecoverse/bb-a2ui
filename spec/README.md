@@ -100,7 +100,7 @@ takes it, with the place of the surface:
 
 `index` counts the `a2ui` blocks of a message from 0. For a file,
 `messageId` is `file:<path>:<hash>` and `index` is 0: a changed file can be
-answered again.
+answered again. `places` in `samples/index.json` has examples of the hash.
 
 The thread gets one message. The person reads `userMessage`, or the button's
 label. The agent also gets one line of explanation and then

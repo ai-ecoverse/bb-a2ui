@@ -10,7 +10,7 @@ import {
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Note, Surface, type Address } from "@/components/surface";
 import type { rpcContract, SurfaceTarget } from "@/contract";
-import { FENCE_LANGUAGE, LIMITS } from "@/lib/surface";
+import { FENCE_LANGUAGE, filePlace, LIMITS } from "@/lib/surface";
 
 const OPENER = "surface";
 
@@ -96,12 +96,6 @@ function Directive({ attributes, message }: PluginMessageDirectiveProps) {
   );
 }
 
-function hash(text: string): string {
-  let value = 5381;
-  for (let index = 0; index < text.length; index += 1) value = ((value << 5) + value + text.charCodeAt(index)) | 0;
-  return (value >>> 0).toString(36);
-}
-
 function Opener({ path, source, Original }: PluginFileOpenerProps) {
   const threadId = "threadId" in source ? source.threadId : null;
   const environmentId = "environmentId" in source ? source.environmentId : null;
@@ -112,7 +106,7 @@ function Opener({ path, source, Original }: PluginFileOpenerProps) {
   }, [source.kind, threadId, environmentId, path]);
   const { text, failed, loading } = useFile(target);
   const address = useAddress(threadId ?? "", environmentId);
-  const place = useMemo(() => ({ threadId: threadId ?? "", messageId: `file:${path}:${hash(text ?? "")}`.slice(-200), index: 0 }), [threadId, path, text]);
+  const place = useMemo(() => ({ threadId: threadId ?? "", messageId: filePlace(path, text ?? ""), index: 0 }), [threadId, path, text]);
   if (target === null || threadId === null) return <Original />;
   if (loading) return null;
   if (failed || text === null) return <div className="p-4"><Note>This surface can't be found.</Note></div>;

@@ -8,7 +8,7 @@ import { actionForAgent, actionWords, type SurfaceAction } from "../lib/action";
 import { bbCatalog } from "../lib/catalog";
 import { arrange, numberText, readRows } from "../lib/chart";
 import { checkComponent, OWN_APIS } from "../lib/components";
-import { BB_CATALOG_ID, LIMITS, mapFileAddresses, readSurface, readValues } from "../lib/surface";
+import { BB_CATALOG_ID, filePlace, LIMITS, mapFileAddresses, readSurface, readValues } from "../lib/surface";
 
 const json = (path: string) => JSON.parse(readFileSync(path, "utf8")) as any;
 const index = json("spec/samples/index.json");
@@ -90,6 +90,10 @@ it.each(index.numbers as [number, string | undefined, string][])("number: %s %s"
 it.each(index.addresses.map((address: any) => [address.text, address]) as [string, any][])("address: %s", (given, expected: any) => {
   const mapped = mapFileAddresses(given, (source, path) => `${source}|${path}`);
   expect(mapped).toBe(expected.refused ? "" : expected.source === undefined ? given : `${expected.source}|${expected.path}`);
+});
+
+it("names the place of a file by what it says", () => {
+  for (const { path, text: said, place } of index.places) expect(filePlace(path, said)).toBe(place);
 });
 
 it.each(index.actions as any[])("action: $words", (sample: any) => {
