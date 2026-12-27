@@ -8,12 +8,16 @@ import {
 } from "@get-bb/plugin-sdk";
 import { actionForAgent, actionWords, CONTEXT_BYTES } from "./lib/action";
 import { checkComponent } from "./lib/components";
-import { LIMITS, readSurface } from "./lib/surface";
+import { LIMITS, mapFileAddresses, readSurface } from "./lib/surface";
 import { rpcContract, type Sent, type SurfaceTarget } from "./contract";
 
 export type { rpcContract } from "./contract";
 
 const FILE = /\.a2ui\.jsonl?$/i;
+const TEACH = [
+  "To show the user something (a table, chart, report, diagram, mockup, comparison, choice or form), answer with an A2UI surface as the `a2ui` skill says.",
+  "Make no new HTML pages for that, no `inline-vis` block and no `::inline-vis` line, even if another skill offers them. What a surface can't draw is a picture in it.",
+].join(" ");
 const KEEP_MS = 90 * 24 * 60 * 60 * 1000;
 
 function relativePath(file: string): string {
@@ -59,6 +63,24 @@ export default async function plugin(bb: BbPluginApi) {
       if (error instanceof BbHttpError && error.status === 404) return null;
       throw error;
     }
+  }
+
+  /** What a reader would see no picture for, in bb or in DoubbleVision. */
+  async function picturesMissing(threadId: string, messages: unknown[]): Promise<string[]> {
+    const wanted = new Map<string, () => Promise<string | null>>();
+    mapFileAddresses(messages, (source, path) => {
+      const name = `${source}:${path}`;
+      wanted.set(name, async () => {
+        if (/\.svg$/i.test(path)) return `${name}: Make it a PNG. The app can't draw SVG.`;
+        const target: SurfaceTarget | null = source === "thread-storage" ? { kind: source, threadId, path } : await find({ threadId, file: "a.a2ui.json", source }).then((found) => ({ ...found, path }), () => null);
+        if (target === null) return `${name}: This thread has no folder.`;
+        const { rootPath, hostId } = await rootOf(target);
+        const at = resolveHostPath({ rootPath, path });
+        return at !== null && (await bb.sdk.files.read({ path: at, rootPath, hostId }).then(() => true, () => false)) ? null : `${name}: There is no such file.`;
+      });
+      return name;
+    });
+    return (await Promise.all([...wanted.values()].map((look) => look()))).filter((problem) => problem !== null);
   }
 
   bb.rpc.register(rpcContract, {
@@ -116,13 +138,17 @@ export default async function plugin(bb: BbPluginApi) {
             if (text === null) return { exitCode: 1, stdout: "There is no such file.\n" };
             const read = readSurface(text, { maxBytes: LIMITS.fileBytes, check: checkComponent });
             if (!read.ok) return { exitCode: 1, stdout: `Not drawn: ${read.reason}\n` };
-            if (read.hasMissing) return { exitCode: 1, stdout: `Drawn in part\n${(read.problems.length > 0 ? read.problems : ["A component names a child that isn't there."]).join("\n")}\n` };
+            const left = read.hasMissing && read.problems.length === 0 ? ["A component names a child that isn't there."] : read.problems;
+            const pictures = await picturesMissing(threadId, read.messages);
+            if (left.length + pictures.length > 0) return { exitCode: 1, stdout: `Drawn in part\n${[...left, ...pictures].join("\n")}\n` };
             return { exitCode: 0, stdout: "Fine\n" };
           },
         }),
       },
     }),
   );
+
+  bb.agents.contributeInstructions(() => TEACH);
 
   // An agent changes a surface's file while it works; those on screen are read again when it stops.
   bb.events.on("thread.idle", ({ thread }) => bb.realtime.publish("changed", { threadId: thread.id }));

@@ -90,4 +90,18 @@ describe("bb a2ui check", () => {
     expect(await check({})).toEqual([1, "Not drawn: not-a-message\n"]);
     expect((await harness.behavior.runCli(["check", "a.a2ui.json"])).exitCode).toBe(2);
   });
+  it("names pictures that nobody would see", async () => {
+    const { harness, read } = await host();
+    const image = (url: string) => ({ createSurface: { surfaceId: "s", components: [{ id: "root", component: "Image", url }] } });
+    const check = async (url: string, isThere = true) => {
+      read.mockResolvedValueOnce({ content: JSON.stringify(image(url)), contentEncoding: "utf8", sizeBytes: 10 } as never);
+      if (!isThere) read.mockRejectedValueOnce(new Error("Not found"));
+      return (await harness.behavior.runCli(["check", "a.a2ui.json"], { threadId: place.threadId })).stdout;
+    };
+    expect(await check("thread-storage:shots/a.png")).toBe("Fine\n");
+    expect(read).toHaveBeenLastCalledWith({ path: "/data/thr/shots/a.png", rootPath: "/data/thr", hostId: "h" });
+    expect(await check("workspace:docs/a.png", false)).toContain("workspace:docs/a.png: There is no such file.");
+    expect(await check("workspace:docs/a.svg")).toContain("Make it a PNG");
+    expect(await check("https://example.com/a.png")).toBe("Fine\n");
+  });
 });

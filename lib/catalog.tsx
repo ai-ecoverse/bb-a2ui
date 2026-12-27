@@ -3,8 +3,8 @@
 import { renderMarkdown } from "@a2ui/markdown-it";
 import { createComponentImplementation, type ReactCatalogComponent } from "@a2ui/react";
 import { Catalog, sanitizeMediaUrl } from "@a2ui/web_core";
-import { BASIC_FUNCTIONS, basicCatalog, ButtonApi, TextApi } from "@a2ui/web_core/catalogs/basic/v1";
-import { useLayoutEffect, useState } from "react";
+import { BASIC_FUNCTIONS, basicCatalog, ButtonApi, ImageApi, TextApi } from "@a2ui/web_core/catalogs/basic/v1";
+import { createContext, useContext, useLayoutEffect, useRef, useState } from "react";
 import { Chart } from "@/components/chart";
 import { BadgeApi, ChartApi, CompareApi, TableApi } from "@/lib/components";
 import { useSending } from "@/lib/sending";
@@ -72,6 +72,33 @@ const Badge = createComponentImplementation(BadgeApi, ({ props }) => {
   return <span className={`a2-badge a2-${tone}`}>{MARKS[tone] === "" ? null : <span aria-hidden="true">{MARKS[tone]}</span>}{props.text}</span>;
 });
 
+const InButton = createContext(false);
+
+const FITS = { contain: "contain", cover: "cover", fill: "fill", none: "none", scaleDown: "scale-down" } as const;
+/** A tap shows it as large as the window allows: agents' drawings have small words. */
+const Image = createComponentImplementation(ImageApi, ({ props }) => {
+  const isInButton = useContext(InButton);
+  const large = useRef<HTMLDialogElement>(null);
+  const [isOpen, setOpen] = useState(false);
+  const url = sanitizeMediaUrl(props.url);
+  const words = String(props.accessibility?.label ?? props.description ?? "");
+  const variant = props.variant ?? "default";
+  useLayoutEffect(() => { if (isOpen) large.current?.showModal(); }, [isOpen]);
+  const picture = <img src={url} alt={words} style={{ objectFit: FITS[props.fit as keyof typeof FITS] ?? "cover" }} className={`a2-image a2-image-${variant}`} />;
+  if (isInButton || url === undefined || variant === "icon" || variant === "avatar") return picture;
+  return (
+    <>
+      <button type="button" className="a2-picture" aria-haspopup="dialog" onClick={() => setOpen(true)}>{picture}</button>
+      {!isOpen ? null : (
+        <dialog ref={large} className="a2-large" aria-label={words || "Picture"} onClose={() => setOpen(false)} onClick={() => large.current?.close()}>
+          <button type="button" aria-label="Close" autoFocus>✕</button>
+          <img src={url} alt={words} />
+        </dialog>
+      )}
+    </>
+  );
+});
+
 const Button = createComponentImplementation(ButtonApi, ({ props, buildChild, context }) => {
   const sending = useSending();
   const component = context.componentModel.id + (context.dataContext.path === "/" ? "" : context.dataContext.path);
@@ -90,13 +117,13 @@ const Button = createComponentImplementation(ButtonApi, ({ props, buildChild, co
       }}
     >
       {state === "sent" ? <span aria-hidden="true">✓</span> : null}
-      {buildChild(props.child as string)}
+      <InButton.Provider value>{buildChild(props.child as string)}</InButton.Provider>
       {state === "sent" ? <small>Sent</small> : null}
     </button>
   );
 });
 
-const own: ReactCatalogComponent[] = [Text, Table, ChartView, Compare, Badge, Button];
+const own: ReactCatalogComponent[] = [Text, Table, ChartView, Compare, Badge, Image, Button];
 const names = new Set(own.map((component) => component.name));
 
 export const bbCatalog = new Catalog<ReactCatalogComponent>(

@@ -12,7 +12,7 @@ export const STYLES = `
 --a2ui-font-family-title:inherit;--a2ui-font-family-monospace:var(--font-mono);
 --a2-size:1em;--a2-small:max(12px,calc(var(--a2-size)*.875));--a2ui-font-size:var(--a2-size);--a2ui-font-scale:1.15;--a2ui-font-size-xs:var(--a2-small);--a2ui-line-height-body:1.45;
 --a2ui-grid-base:.625rem;--a2ui-text-caption-color:var(--muted-foreground);
---a2ui-card-box-shadow:none;--a2ui-card-padding:.875rem;--a2ui-card-margin:0;--a2ui-row-margin:0;--a2ui-column-margin:0;--a2ui-image-border-radius:var(--radius);
+--a2ui-card-box-shadow:none;--a2ui-card-padding:.875rem;--a2ui-card-margin:0;--a2ui-row-margin:0;--a2ui-column-margin:0;
 --a2ui-textfield-border:1px solid var(--input);
 --a2-series-1:#257de0;--a2-series-2:#f47230;--a2-series-3:#00b894;--a2-series-4:#f2a600;--a2-series-5:#ee7fac;--a2-series-6:#008a17;
 display:block;min-width:0;color:var(--foreground);line-height:1.5}
@@ -38,6 +38,13 @@ display:block;min-width:0;color:var(--foreground);line-height:1.5}
 .a2-tip{position:absolute;top:0;right:0;pointer-events:none;background:var(--popover);color:var(--popover-foreground);border:1px solid var(--border);border-radius:calc(var(--radius) - 2px);padding:.25rem .5rem;font-size:var(--a2-small);display:flex;flex-direction:column}
 .a2-legend{display:flex;flex-wrap:wrap;gap:.25rem 1rem;font-size:var(--a2-small);margin-top:.375rem}
 .a2-legend i,.a2-tip i{display:inline-block;width:.625rem;height:.625rem;border-radius:3px;margin-right:.375rem}
+.a2-image{display:block;max-width:100%;height:auto;border-radius:var(--radius)}.a2-image-icon{width:24px;height:24px}.a2-image-avatar{width:40px;height:40px;border-radius:50%}.a2-image-smallFeature{max-width:100px}.a2-image-largeFeature{max-height:400px}.a2-image-header{height:200px}
+.a2-picture{display:block;max-width:100%;padding:0;border:0;background:none;border-radius:var(--radius);cursor:zoom-in;align-self:flex-start}
+.a2-picture:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.a2-large{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#000c;cursor:zoom-out}
+.a2-large::backdrop{background:none}
+.a2-large img{width:100%;height:100%;object-fit:contain}
+.a2-large button{position:absolute;top:12px;right:12px;width:44px;height:44px;border:0;border-radius:50%;background:#0009;color:#fff;font-size:18px;cursor:pointer}
 .a2-compare{position:relative;border-radius:var(--radius);overflow:hidden;width:fit-content;max-width:100%;align-self:flex-start;border:1px solid var(--border)}
 .a2-compare img{display:block;max-width:100%;max-height:30rem;width:auto;height:auto}.a2-compare img+img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .a2-compare>i{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 4px #0006;pointer-events:none}

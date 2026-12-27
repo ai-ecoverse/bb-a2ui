@@ -1,13 +1,14 @@
 ---
 name: a2ui
-description: "Answer with a drawn interface in the chat instead of an HTML page: a table, chart, before/after pictures, options to pick from, or a form whose answer comes back to you. Use an a2ui fenced block, or an .a2ui.json file for something large or lasting. Try this before inline-vis, which is only for what must be clicked through or moved."
+description: "Show something in the chat: a table, chart, report, diagram, mockup, map, before/after pictures, options to pick from, or a form whose answer comes back to you. Use it whenever you would make an HTML page, an inline-vis block or an artifact. Write an a2ui fenced block, or an .a2ui.json file for something large or lasting."
 ---
 
 # A2UI surfaces
 
 A surface is a small interface you describe as JSON. bb and DoubbleVision draw
 it in their own look, with dark mode, phone width and accessibility done for
-you. There is no HTML, CSS or script in it.
+you. There is no HTML, CSS or script in it, and you make no HTML pages beside
+it: what the components can't draw is a picture in it.
 
 Use one when the reader should **see** numbers or pictures, or **pick or fill
 in** something. Plain text stays plain text.
@@ -19,14 +20,11 @@ in** something. Plain text stays plain text.
 | see how a number changes or differs | `Chart` |
 | read values in rows | `Table` |
 | choose one of a few things | a `Card` with a `Button` each |
+| see a mockup, a diagram, a map, a 3D view | `Image`, [drawn by you](#pictures) |
+| play through a calculation or an explorer | the usual cases in `Tabs`, a `Table` or `Card`s side by side; or inputs and a `Button`, and you answer with the result |
 | answer several questions at once | `ChoicePicker`, `CheckBox`, `TextField`, `Slider`, one `Button` |
 
-Try a surface first. HTML (the `inline-vis` skill) is right only for what the
-reader must click through or move and these components can't do: an explorer,
-a calculator, 3D, a prototype to try. Then say in one line what to do with it.
-
-A mockup or diagram that is only looked at is a picture: make one and show it
-with `Image`. For two or more, use `Compare` or a `Card` each with a `Button`.
+Nothing in a surface moves or computes by itself. Don't promise it.
 
 ## In the reply
 
@@ -83,9 +81,28 @@ A chart takes up to six series. Two measures of different size are two charts.
 
 ## Pictures
 
-Save the picture in thread storage or the project and name it by its place:
-`thread-storage:shots/before.png` or `workspace:docs/diagram.png`. `https://`
-addresses work too. Always give a `description` or `label`.
+Name a picture by its place: `thread-storage:shots/before.png` or
+`workspace:docs/diagram.png`. `https://` addresses work too.
+
+To draw one, write an SVG and turn it into a PNG. That takes half a second:
+
+```sh
+cd "$BB_THREAD_STORAGE" && rsvg-convert -w 1200 shots/settings.svg -o shots/settings.png
+```
+
+- `viewBox="0 0 390 …"` for a phone screen, `0 0 780 …` for anything wider.
+  No text smaller than 14.
+- Start with a `<rect>` for the background: the reader may have a dark theme.
+- `font-family="Helvetica Neue, Arial, sans-serif"`. SVG doesn't wrap: one
+  `<text>` for each line.
+- Look at the PNG before you show it. Show the PNG, not the SVG: the app can't
+  draw SVG.
+- If `rsvg-convert` is missing, install `librsvg` (`librsvg2-bin` on Debian).
+
+Two versions go in a `Compare`, several in a `Card` each with a `Button`.
+
+`description` is for those who can't see the picture. Say what matters in it,
+"Settings as six rows, each with its value on the right", not "Mockup".
 
 ## Answers
 

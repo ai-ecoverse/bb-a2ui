@@ -18,8 +18,9 @@ look. No HTML and no script from the agent runs.
 
 - `bb a2ui check reports/builds.a2ui.json` says what is wrong with a file.
 
-The skill in `skills/a2ui` teaches this to every agent. It leaves what must be
-clicked through or moved to `inline-vis`; those pages stay as they are.
+The skill in `skills/a2ui` teaches this to every agent, and the plugin tells
+them to make no new HTML pages. What a surface can't draw goes in as a picture.
+Pages in older messages are drawn by bb's own `inline-vis` plugin; leave it on.
 
 ## Parts
 
