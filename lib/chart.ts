@@ -23,7 +23,7 @@ export function arrange(rows: ChartRow[]): ChartData {
   const xs = [...new Set(rows.map((row) => row.x))].slice(0, MAX_POINTS);
   const series = [...new Set(rows.map((row) => row.series))].slice(0, MAX_SERIES);
   const values = new Map(rows.map((row) => [`${row.series}\u0000${row.x}`, row.y]));
-  const numbers = rows.flatMap((row) => (row.y === null ? [] : [row.y]));
+  const numbers = rows.flatMap((row) => (row.y === null || !series.includes(row.series) || !xs.includes(row.x) ? [] : [row.y]));
   return {
     xs, series,
     value: (x, name) => values.get(`${name}\u0000${x}`) ?? null,

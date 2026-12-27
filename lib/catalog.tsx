@@ -4,14 +4,12 @@ import { renderMarkdown } from "@a2ui/markdown-it";
 import { createComponentImplementation, type ReactCatalogComponent } from "@a2ui/react";
 import { Catalog, sanitizeMediaUrl } from "@a2ui/web_core";
 import { BASIC_FUNCTIONS, basicCatalog, ButtonApi, TextApi } from "@a2ui/web_core/catalogs/basic/v1";
-import { CommonSchemas } from "@a2ui/web_core/v1_0";
 import { useLayoutEffect, useState } from "react";
-import { z } from "zod";
 import { Chart } from "@/components/chart";
+import { BadgeApi, ChartApi, CompareApi, TableApi } from "@/lib/components";
 import { useSending } from "@/lib/sending";
 import { BB_CATALOG_ID } from "@/lib/surface";
 
-const weight = z.number().optional();
 const inline = (text: unknown) =>
   String(text ?? "").split(/(\*\*[^*]+\*\*|`[^`]+`)/).map((part, index) =>
     part.startsWith("**") ? <b key={index}>{part.slice(2, -2)}</b> : part.startsWith("`") && part.length > 1 ? <code key={index}>{part.slice(1, -1)}</code> : part);
@@ -38,14 +36,6 @@ const Text = createComponentImplementation(TextApi, ({ props }) => {
   );
 });
 
-const TableApi = {
-  name: "Table",
-  schema: z.object({
-    columns: z.array(z.object({ label: z.string(), align: z.enum(["start", "center", "end"]).optional() }).strict()).min(1).max(12),
-    rows: CommonSchemas.DynamicValue.describe("An array of rows, each an array of texts and numbers in the columns' order."),
-    weight,
-  }).strict(),
-};
 const Table = createComponentImplementation(TableApi, ({ props }) => {
   const rows = (Array.isArray(props.rows) ? props.rows : []).filter(Array.isArray).slice(0, 500) as unknown[][];
   return (
@@ -58,27 +48,10 @@ const Table = createComponentImplementation(TableApi, ({ props }) => {
   );
 });
 
-const ChartApi = {
-  name: "Chart",
-  schema: z.object({
-    kind: z.enum(["bar", "line", "area", "point"]),
-    data: CommonSchemas.DynamicValue.describe("An array of objects."),
-    x: z.string(),
-    y: z.string(),
-    series: z.string().optional(),
-    title: CommonSchemas.DynamicString.optional(),
-    unit: z.string().max(12).optional(),
-    horizontal: z.boolean().optional(),
-    height: z.number().min(120).max(480).optional(),
-    weight,
-  }).strict(),
-};
 const ChartView = createComponentImplementation(ChartApi, ({ props }) => (
   <Chart kind={props.kind} data={props.data} x={props.x} y={props.y} series={props.series} title={props.title ?? ""} unit={props.unit ?? ""} horizontal={props.horizontal ?? false} height={props.height ?? 220} />
 ));
 
-const picture = z.object({ url: CommonSchemas.DynamicString, label: CommonSchemas.DynamicString }).strict();
-const CompareApi = { name: "Compare", schema: z.object({ before: picture, after: picture, description: CommonSchemas.DynamicString.optional(), weight }).strict() };
 const Compare = createComponentImplementation(CompareApi, ({ props }) => {
   const [at, setAt] = useState(50);
   return (
@@ -93,7 +66,6 @@ const Compare = createComponentImplementation(CompareApi, ({ props }) => {
   );
 });
 
-const BadgeApi = { name: "Badge", schema: z.object({ text: CommonSchemas.DynamicString, tone: z.enum(["neutral", "good", "warning", "bad", "accent"]).optional(), weight }).strict() };
 const MARKS = { neutral: "", good: "✓", warning: "!", bad: "✕", accent: "" };
 const Badge = createComponentImplementation(BadgeApi, ({ props }) => {
   const tone = props.tone ?? "neutral";

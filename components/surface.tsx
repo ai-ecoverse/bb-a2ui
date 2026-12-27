@@ -6,6 +6,7 @@ import { useRealtime, useRpc } from "@get-bb/plugin-sdk/app";
 import type { rpcContract, Sent } from "@/contract";
 import type { SurfaceAction } from "@/lib/action";
 import { basicCatalog, bbCatalog } from "@/lib/catalog";
+import { checkComponent } from "@/lib/components";
 import { SendingContext, type Sending } from "@/lib/sending";
 import { mapFileAddresses, readSurface, type SurfaceText } from "@/lib/surface";
 import { STYLES } from "@/lib/styles";
@@ -28,8 +29,8 @@ const WAITS = "Waits until the agent is done";
 const BROKEN = "This surface can't be shown.";
 
 export function Surface({ text, maxBytes, place, address }: { text: string; maxBytes?: number; place: Place; address: Address }) {
-  const read = useMemo(() => readSurface(text, maxBytes), [text, maxBytes]);
-  if (!read.ok) return <Note><span title={read.reason}>{BROKEN}</span></Note>;
+  const read = useMemo(() => readSurface(text, { ...(maxBytes === undefined ? {} : { maxBytes }), check: checkComponent }), [text, maxBytes]);
+  if (!read.ok) return <Note>{BROKEN}</Note>;
   return (
     <Guard key={text} onBroken={<Note>{BROKEN}</Note>}>
       <Drawn read={read} place={place} address={address} />
@@ -115,7 +116,6 @@ function Drawn({ read, place, address }: { read: SurfaceText; place: Place; addr
   const begin = useCallback((component: string, label: string) => { tapped.current = { component, label }; }, []);
   const sending = useMemo<Sending>(() => ({ stateOf: (component) => sent.get(component) ?? "ready", begin }), [sent, begin]);
 
-  const isWhole = !read.hasMissing && read.kinds.every((kind) => surface.defaultCatalog?.components.has(kind) || bbCatalog.components.has(kind));
   return (
     <div className={`a2ui-surface ${isDark ? "a2ui-dark" : "a2ui-light"}`} data-a2ui-problem={problem ?? undefined}>
       <style>{STYLES}</style>
@@ -124,7 +124,7 @@ function Drawn({ read, place, address }: { read: SurfaceText; place: Place; addr
           <A2uiSurface surface={surface} />
         </SendingContext.Provider>
       </MarkdownContext.Provider>
-      {isWhole ? null : <div className="a2-note" role="note">Part of this can't be shown.</div>}
+      {!read.hasMissing ? null : <div className="a2-note" role="note">Part of this can't be shown.</div>}
       {notice === null ? null : <div className="a2-note" role="status">{notice}</div>}
     </div>
   );

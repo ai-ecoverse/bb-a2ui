@@ -1,0 +1,53 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://getbb.app/a2ui/message.schema.json",
+ "title": "One message of a surface",
+ "description": "A2UI v1.0's own messages, with less to write: version and catalogId are filled in.",
+ "type": "object",
+ "oneOf": [
+  { "required": ["createSurface"] },
+  { "required": ["updateComponents"] },
+  { "required": ["updateDataModel"] }
+ ],
+ "properties": {
+  "version": { "const": "1.0", "default": "1.0" },
+  "createSurface": {
+   "type": "object",
+   "properties": {
+    "surfaceId": { "type": "string", "minLength": 1 },
+    "catalogId": { "type": "string", "default": "https://getbb.app/a2ui/catalogs/bb/v1" },
+    "components": { "$ref": "#/$defs/components" },
+    "dataModel": { "type": "object" }
+   },
+   "required": ["surfaceId"]
+  },
+  "updateComponents": {
+   "type": "object",
+   "properties": {
+    "surfaceId": { "type": "string", "minLength": 1 },
+    "components": { "$ref": "#/$defs/components" }
+   },
+   "required": ["surfaceId", "components"]
+  },
+  "updateDataModel": {
+   "type": "object",
+   "properties": {
+    "surfaceId": { "type": "string", "minLength": 1 },
+    "path": { "type": "string", "default": "/" },
+    "value": true
+   },
+   "required": ["surfaceId"]
+  }
+ },
+ "$defs": {
+  "components": {
+   "type": "array",
+   "maxItems": 400,
+   "items": {
+    "type": "object",
+    "properties": { "id": { "type": "string", "minLength": 1 }, "component": { "type": "string" } },
+    "required": ["id"]
+   }
+  }
+ }
+}

@@ -1,0 +1,114 @@
+# Surfaces in bb
+
+How an [A2UI v1.0](https://a2ui.org) surface gets into a bb thread, is read,
+and is answered. bb's web app and DoubbleVision both follow this. Both test
+against `samples/`.
+
+| File | Holds |
+| --- | --- |
+| `message.schema.json` | one message of a surface |
+| `catalog.json` | bb's four components |
+| `a2ui/common_types.json` | A2UI's own types, which the catalog refers to |
+| `samples/index.json` | limits, and what must come out of every sample |
+| `samples/surfaces/` | surfaces, sound and faulty |
+
+## Where a surface stands
+
+**In a message**, as a fenced block with the language `a2ui`:
+
+````text
+```a2ui
+{"createSurface":{"surfaceId":"s","components":[{"id":"root","component":"Text","text":"Hello"}]}}
+```
+````
+
+**Beside the thread**, as a file ending in `.a2ui.json` or `.a2ui.jsonl`,
+named by a line of its own:
+
+```text
+::a2ui{file="reports/builds.a2ui.json" title="Build times"}
+```
+
+`file` is a relative path without `..`. It is in the thread's storage, or in
+the project with `source="workspace"`. The line is one row; the file opens
+only by a tap. An open file is read again when its thread stops.
+
+A block is drawn once, when it closes. Until then a short note stands there. A
+block that never closes stays code.
+
+## Reading
+
+The text is one message, an array of them, `{"messages": [...]}`, or messages
+one after another. In this order:
+
+1. Too long a text, or one that isn't JSON, is refused.
+2. Every value has to be one of `createSurface`, `updateComponents`,
+   `updateDataModel`. The first creates the surface, the rest belong to it.
+   `version` and `catalogId` are filled in.
+3. **Ids are repaired.** A2UI wants identifiers; agents also write
+   `save-it`. Every character that isn't allowed becomes `_`, and `_` is added
+   until the id is free. References in `child`, `children`, `trigger`,
+   `content` and `componentId` follow. Actions, paths and texts stay.
+4. **Every component is checked** against its schema. A property it doesn't
+   have is dropped. A faulty or unknown component is left out.
+5. The components are followed from `root`. Without a root, or if one contains
+   itself, the surface is refused.
+
+| The reader sees | When |
+| --- | --- |
+| the surface | all is well |
+| the surface and "Part of this can't be shown." | a component is faulty, or a child isn't there |
+| "This surface can't be shown." | it is refused |
+
+`samples/index.json` has the limits and names the reason for each refusal.
+Nothing an agent writes is ever run.
+
+## Addresses
+
+`thread-storage:shots/a.png` and `workspace:docs/a.png` name the thread's own
+files, wherever a text is nothing but such an address. A path that leaves its
+folder becomes empty. A client loads these files the way it loads its other
+files. Links open by a tap only.
+
+## Components
+
+All of A2UI's basic catalog, and:
+
+| | |
+| --- | --- |
+| `Table` | Rows of texts and numbers. Wider than the screen, it scrolls by itself. |
+| `Chart` | Bars, lines, areas or points, up to six series. Names and numbers can be read without telling colours apart. |
+| `Compare` | Two pictures on top of each other with a divider to move. |
+| `Badge` | A word or two. `good`, `warning` and `bad` also have a sign. |
+
+`charts` and `numbers` in `samples/index.json` say how rows become marks and
+how numbers are written.
+
+## Answers
+
+Only a tap on a `Button` with an `event` sends something. The plugin's `send`
+takes it, with the place of the surface:
+
+```json
+{
+ "place": { "threadId": "thr_abcd2345", "messageId": "msg_1", "index": 0 },
+ "label": "Send",
+ "data": { "note": "" },
+ "action": { "name": "start_page", "surfaceId": "start-page", "sourceComponentId": "send", "timestamp": "2026-01-01T00:00:00Z", "context": { "note": "" }, "userMessage": "My choices" }
+}
+```
+
+`index` counts the `a2ui` blocks of a message from 0. For a file,
+`messageId` is `file:<path>:<hash>` and `index` is 0: a changed file can be
+answered again.
+
+The thread gets one message. The person reads `userMessage`, or the button's
+label. The agent also gets one line of explanation and then
+`{"version":"1.0","action":{…}}` without the `userMessage`. While the agent
+works, the message waits (`queued`); an archived thread gets none
+(`archived`).
+
+`sent` gives back what was sent from a place, with the data, so that the
+button says "Sent" in every client and after a reload. Data isn't kept if the
+surface has an `obscured` field. When the person changes an answer, the button
+can be tapped again.

@@ -1,6 +1,6 @@
 // Reads the text of a surface: what an agent wrote in an `a2ui` fence or an
-// `.a2ui.json` file. Pure and without dependencies, so that DoubbleVision can
-// use the same rules through packages/vision-timeline.
+// `.a2ui.json` file, by the rules in spec/README.md. Pure and without
+// dependencies.
 
 export const FENCE_LANGUAGE = "a2ui";
 export const BB_CATALOG_ID = "https://getbb.app/a2ui/catalogs/bb/v1";
@@ -26,12 +26,19 @@ export interface SurfaceText {
   /** The kinds of component in use, and whether one is named that isn't there. */
   kinds: string[];
   hasMissing: boolean;
+  /** For whoever wrote it; the reader only learns that a part is missing. */
+  problems: string[];
 }
+
+export type Reason = "too-large" | "not-json" | "too-many-messages" | "not-a-message" | "too-deep" | "no-create" | "several-surfaces" | "too-many-components" | "no-root" | "endless";
 
 export interface BrokenSurface {
   ok: false;
-  reason: string;
+  reason: Reason;
 }
+
+/** Looks at one component: gives it back as it is used, or says what is wrong with it. */
+export type ComponentCheck = (component: Json) => { component: Json; ignored?: string[] } | { problem: string };
 
 const KINDS = ["createSurface", "updateComponents", "updateDataModel"] as const;
 
@@ -126,6 +133,32 @@ function repairIds(messages: Json[]): Json[] {
   return each((component) => walk(component, false) as Json);
 }
 
+function checked(messages: Json[], check: ComponentCheck | undefined, problems: string[]): Json[] {
+  if (check === undefined) return messages;
+  const kinds = new Map<unknown, unknown>();
+  return messages.map((message) => {
+    const kind = KINDS.find((name) => name in message)!;
+    const body = message[kind] as Json;
+    if (!Array.isArray(body["components"])) return message;
+    const components = body["components"].flatMap((item: unknown) => {
+      if (!isObject(item) || typeof item["id"] !== "string") {
+        problems.push("A component has no id.");
+        return [];
+      }
+      // An update may leave out what kind of component it is.
+      const component = "component" in item ? item : { ...item, component: kinds.get(item["id"]) };
+      const result = check(component);
+      if ("problem" in result) {
+        problems.push(`${item["id"]}: ${result.problem}`);
+        return [];
+      }
+      kinds.set(item["id"], component["component"]);
+      return [result.component];
+    });
+    return { ...message, [kind]: { ...body, components } };
+  });
+}
+
 /** Follows the components from the root, as they are once every message is read. */
 function follow(messages: Json[]): { kinds: string[]; hasMissing: boolean; isEndless: boolean; hasRoot: boolean } {
   const parts = new Map<string, Json>();
@@ -162,61 +195,64 @@ function follow(messages: Json[]): { kinds: string[]; hasMissing: boolean; isEnd
   return { kinds: [...new Set([...parts.values()].map((part) => String(part["component"])))], hasMissing, isEndless, hasRoot: parts.has("root") };
 }
 
-function broken(reason: string): BrokenSurface {
+function broken(reason: Reason): BrokenSurface {
   return { ok: false, reason };
 }
 
 export function readSurface(
   text: string,
-  maxBytes: number = LIMITS.fenceBytes,
+  { maxBytes = LIMITS.fenceBytes, check }: { maxBytes?: number; check?: ComponentCheck } = {},
 ): SurfaceText | BrokenSurface {
-  if (text.length > maxBytes) return broken("It is too large.");
+  if (text.length > maxBytes) return broken("too-large");
   let values: unknown[];
   try {
     values = readValues(text);
   } catch {
-    return broken("It is not valid JSON.");
+    return broken("not-json");
   }
-  if (values.length > LIMITS.messages) return broken("It has too many messages.");
+  if (values.length > LIMITS.messages) return broken("too-many-messages");
   const messages: Json[] = [];
   let surfaceId: string | null = null;
   let components = 0;
   for (const value of values) {
-    if (!isObject(value)) return broken("A message is not an object.");
-    if (depthOf(value, LIMITS.depth + 1) > LIMITS.depth) return broken("It is nested too deeply.");
+    if (!isObject(value)) return broken("not-a-message");
+    if (depthOf(value, LIMITS.depth + 1) > LIMITS.depth) return broken("too-deep");
     const kind = KINDS.find((name) => name in value);
-    if (kind === undefined) return broken("It has a message bb doesn't know.");
+    if (kind === undefined) return broken("not-a-message");
     const body = value[kind];
     if (!isObject(body) || typeof body["surfaceId"] !== "string") {
-      return broken("A message names no surface.");
+      return broken("not-a-message");
     }
     if (surfaceId === null) {
-      if (kind !== "createSurface") return broken("It does not begin with createSurface.");
+      if (kind !== "createSurface") return broken("no-create");
       surfaceId = body["surfaceId"];
     } else if (kind === "createSurface" || body["surfaceId"] !== surfaceId) {
-      return broken("It has more than one surface.");
+      return broken("several-surfaces");
     }
     if (Array.isArray(body["components"])) components += body["components"].length;
-    if (components > LIMITS.components) return broken("It has too many parts.");
+    if (components > LIMITS.components) return broken("too-many-components");
     messages.push({
       ...value,
       version: value["version"] ?? "1.0",
       [kind]: kind === "createSurface" ? { ...body, catalogId: body["catalogId"] ?? BB_CATALOG_ID } : body,
     });
   }
-  if (surfaceId === null) return broken("It is empty.");
-  const { kinds, hasMissing, isEndless, hasRoot } = follow(messages);
-  if (!hasRoot) return broken("It has no root.");
-  if (isEndless) return broken("A part contains itself.");
-  const all = JSON.stringify(messages);
+  if (surfaceId === null) return broken("no-create");
+  const problems: string[] = [];
+  const repaired = checked(repairIds(messages), check, problems);
+  const { kinds, hasMissing, isEndless, hasRoot } = follow(repaired);
+  if (!hasRoot) return broken("no-root");
+  if (isEndless) return broken("endless");
+  const all = JSON.stringify(repaired);
   return {
     ok: true,
     surfaceId,
-    messages: repairIds(messages),
+    messages: repaired,
     hasActions: all.includes('"event":{'),
     hasObscured: all.includes('"variant":"obscured"'),
     kinds,
-    hasMissing,
+    hasMissing: hasMissing || problems.length > 0,
+    problems,
   };
 }
 

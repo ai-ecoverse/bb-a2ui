@@ -24,7 +24,7 @@ async function host({ archivedAt = null as number | null, delivery = "sent" } = 
   });
   await plugin(bb);
   dispose = () => harness.lifecycle.dispose();
-  return { call: (method: string, input: unknown) => harness.behavior.callRpc(method, input) as Promise<any>, send, read };
+  return { harness, call: (method: string, input: unknown) => harness.behavior.callRpc(method, input) as Promise<any>, send, read };
 }
 
 describe("sending an answer", () => {
@@ -72,5 +72,22 @@ describe("files", () => {
       await expect(call("read", { target: { kind: "thread-storage", threadId: place.threadId, path } })).rejects.toThrow();
     }
     expect(read).not.toHaveBeenCalled();
+  });
+});
+
+describe("bb a2ui check", () => {
+  it("tells an agent what is wrong with its file", async () => {
+    const { harness, read } = await host();
+    const check = async (surface: unknown) => {
+      read.mockResolvedValueOnce({ content: JSON.stringify(surface), contentEncoding: "utf8", sizeBytes: 10 } as never);
+      const result = await harness.behavior.runCli(["check", "reports/a.a2ui.json"], { threadId: place.threadId });
+      return [result.exitCode, result.stdout];
+    };
+    const create = (...components: unknown[]) => ({ createSurface: { surfaceId: "s", components } });
+    expect(await check(create({ id: "root", component: "Divider" }))).toEqual([0, "Fine\n"]);
+    expect(read).toHaveBeenLastCalledWith({ path: "/data/thr/reports/a.a2ui.json", rootPath: "/data/thr", hostId: "h" });
+    expect(await check(create({ id: "root", component: "Column", children: ["a"] }, { id: "a", component: "Slider", value: 1 }))).toEqual([1, expect.stringMatching(/^Drawn in part\na: .*max/)]);
+    expect(await check({})).toEqual([1, "Not drawn: not-a-message\n"]);
+    expect((await harness.behavior.runCli(["check", "a.a2ui.json"])).exitCode).toBe(2);
   });
 });

@@ -1,11 +1,14 @@
 import {
   experimental_BbHttpError as BbHttpError,
+  cliCommand,
+  defineCli,
   experimental_isHostPathWithin as isHostPathWithin,
   experimental_resolveHostPath as resolveHostPath,
   type BbPluginApi,
 } from "@get-bb/plugin-sdk";
 import { actionForAgent, actionWords, CONTEXT_BYTES } from "./lib/action";
-import { LIMITS } from "./lib/surface";
+import { checkComponent } from "./lib/components";
+import { LIMITS, readSurface } from "./lib/surface";
 import { rpcContract, type Sent, type SurfaceTarget } from "./contract";
 
 export type { rpcContract } from "./contract";
@@ -36,6 +39,28 @@ export default async function plugin(bb: BbPluginApi) {
     return { rootPath: environment.path, hostId: environment.hostId };
   }
 
+  async function find({ threadId, file, source }: { threadId: string; file: string; source: "workspace" | "thread-storage" }): Promise<SurfaceTarget> {
+    const path = relativePath(file);
+    if (source === "thread-storage") return { kind: source, threadId, path };
+    const thread = await bb.sdk.threads.get({ threadId });
+    if (thread.environmentId === null) throw new Error("This thread has no folder.");
+    return { kind: source, environmentId: thread.environmentId, path };
+  }
+
+  async function textOf(target: SurfaceTarget): Promise<string | null> {
+    const { rootPath, hostId } = await rootOf(target);
+    const path = resolveHostPath({ rootPath, path: relativePath(target.path) });
+    if (path === null || !isHostPathWithin({ rootPath, candidatePath: path })) throw new Error("A surface file stays inside its folder.");
+    try {
+      const file = await bb.sdk.files.read({ path, rootPath, hostId });
+      if (file.contentEncoding !== "utf8" || file.sizeBytes > LIMITS.fileBytes) throw new Error("This file is not a surface.");
+      return file.content;
+    } catch (error) {
+      if (error instanceof BbHttpError && error.status === 404) return null;
+      throw error;
+    }
+  }
+
   bb.rpc.register(rpcContract, {
     async sent(place) {
       return { sent: (await bb.storage.kv.get<Sent[]>(key(place))) ?? [] };
@@ -64,27 +89,40 @@ export default async function plugin(bb: BbPluginApi) {
     async folder({ threadId }) {
       return { environmentId: (await bb.sdk.threads.get({ threadId })).environmentId };
     },
-    async find({ threadId, file, source }) {
-      const path = relativePath(file);
-      if (source === "thread-storage") return { target: { kind: source, threadId, path } };
-      const thread = await bb.sdk.threads.get({ threadId });
-      if (thread.environmentId === null) throw new Error("This thread has no folder.");
-      return { target: { kind: source, environmentId: thread.environmentId, path } };
+    async find(place) {
+      return { target: await find(place) };
     },
     async read({ target }) {
-      const { rootPath, hostId } = await rootOf(target);
-      const path = resolveHostPath({ rootPath, path: relativePath(target.path) });
-      if (path === null || !isHostPathWithin({ rootPath, candidatePath: path })) throw new Error("A surface file stays inside its folder.");
-      try {
-        const file = await bb.sdk.files.read({ path, rootPath, hostId });
-        if (file.contentEncoding !== "utf8" || file.sizeBytes > LIMITS.fileBytes) throw new Error("This file is not a surface.");
-        return { text: file.content };
-      } catch (error) {
-        if (error instanceof BbHttpError && error.status === 404) return { text: null };
-        throw error;
-      }
+      return { text: await textOf(target) };
     },
   });
+
+  bb.cli.register(
+    defineCli({
+      name: "a2ui",
+      summary: "Check a surface before showing it.",
+      commands: {
+        check: cliCommand({
+          summary: "Say whether a surface file can be drawn, and what is wrong with it.",
+          positionals: [{ name: "file", description: "Its place in the thread's storage, as in the a2ui line", required: true }],
+          options: {
+            source: { type: "enum", values: ["thread-storage", "workspace"], default: "thread-storage", description: "Where the file is" },
+            thread: { type: "string", description: "The thread it belongs to; this one if left out" },
+          },
+          async run({ positionals, options }, context) {
+            const threadId = options.thread ?? context.threadId;
+            if (threadId === undefined) return { exitCode: 2, stderr: "Name the thread with --thread.\n" };
+            const text = await textOf(await find({ threadId, file: positionals.file, source: options.source }));
+            if (text === null) return { exitCode: 1, stdout: "There is no such file.\n" };
+            const read = readSurface(text, { maxBytes: LIMITS.fileBytes, check: checkComponent });
+            if (!read.ok) return { exitCode: 1, stdout: `Not drawn: ${read.reason}\n` };
+            if (read.hasMissing) return { exitCode: 1, stdout: `Drawn in part\n${(read.problems.length > 0 ? read.problems : ["A component names a child that isn't there."]).join("\n")}\n` };
+            return { exitCode: 0, stdout: "Fine\n" };
+          },
+        }),
+      },
+    }),
+  );
 
   // An agent changes a surface's file while it works; those on screen are read again when it stops.
   bb.events.on("thread.idle", ({ thread }) => bb.realtime.publish("changed", { threadId: thread.id }));

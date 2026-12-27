@@ -5,15 +5,27 @@
   "type": "module",
   "description": "Agents answer with native interfaces: cards, charts, tables, comparisons and forms, drawn from A2UI instead of HTML pages.",
   "license": "MIT",
-  "keywords": ["bb", "bb-plugin", "a2ui", "generative-ui"],
-  "engines": { "bb": ">=0.52", "bbPluginSdk": ">=0.6.255" },
+  "keywords": [
+    "bb",
+    "bb-plugin",
+    "a2ui",
+    "generative-ui"
+  ],
+  "engines": {
+    "bb": ">=0.52",
+    "bbPluginSdk": ">=0.6.255"
+  },
   "bb": {
     "name": "A2UI",
     "description": "Agents answer with native interfaces: cards, charts, tables, comparisons and forms, drawn from A2UI instead of HTML pages.",
-    "branding": { "icon": "./assets/icon.svg" },
+    "branding": {
+      "icon": "./assets/icon.svg"
+    },
     "server": "./server.ts",
     "app": "./app.tsx",
-    "skills": ["skills"]
+    "skills": [
+      "skills"
+    ]
   },
   "scripts": {
     "test": "vitest run",
@@ -34,6 +46,7 @@
     "@types/node": "^26.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "ajv": "8.21.0",
     "better-sqlite3": "^13.0.3",
     "cron-parser": "^5.5.0",
     "hono": "^4.11.9",
