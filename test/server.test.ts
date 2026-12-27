@@ -1,0 +1,76 @@
+import { createFakePluginHost } from "@get-bb/plugin-sdk/testing";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import plugin from "../server";
+
+const place = { threadId: "thr_abcd2345", messageId: "msg_1", index: 0 };
+const action = { name: "choose", surfaceId: "s", sourceComponentId: "take", timestamp: "2026-01-01T00:00:00Z", context: { choice: "table" }, userMessage: "Take the table" };
+let dispose: (() => Promise<void>) | null = null;
+afterEach(async () => { await dispose?.(); dispose = null; });
+
+async function host({ archivedAt = null as number | null, delivery = "sent" } = {}) {
+  const send = vi.fn(async () => ({ ok: true, delivery }) as never);
+  const read = vi.fn(async ({ path }: { path: string }) => ({ content: path, contentEncoding: "utf8", sizeBytes: 10 }) as never);
+  const { bb, harness } = createFakePluginHost({
+    pluginId: "a2ui",
+    sdk: {
+      threads: {
+        get: async () => ({ id: place.threadId, archivedAt, environmentId: "env_1" }) as never,
+        storageLocation: async () => ({ storageRootPath: "/data/thr", hostId: "h" }) as never,
+        send: send as never,
+      },
+      environments: { get: async () => ({ path: "/work", hostId: "h" }) as never },
+      files: { read: read as never },
+    },
+  });
+  await plugin(bb);
+  dispose = () => harness.lifecycle.dispose();
+  return { call: (method: string, input: unknown) => harness.behavior.callRpc(method, input) as Promise<any>, send, read };
+}
+
+describe("sending an answer", () => {
+  it("shows the person their words, gives the agent the action, and remembers it", async () => {
+    const { call, send } = await host();
+    expect(await call("send", { place, label: "Take this", data: { a: 1 }, action })).toMatchObject({ delivery: "sent" });
+    const sent = (send.mock.calls as any)[0][0];
+    expect(sent).toMatchObject({ threadId: place.threadId, mode: "queue-if-active" });
+    expect(sent.input[0]).toEqual({ type: "text", text: "Take the table", mentions: [] });
+    expect(sent.input[1].visibility).toBe("agent-only");
+    expect(JSON.parse(sent.input[1].text.split("\n")[1])).toMatchObject({ version: "1.0", action: { name: "choose", context: { choice: "table" } } });
+    expect((await call("sent", place)).sent).toMatchObject([{ component: "take", words: "Take the table", data: { a: 1 } }]);
+    expect((await call("sent", { ...place, index: 1 })).sent).toEqual([]);
+  });
+  it("uses the button's own text when the action has no words", async () => {
+    const { call, send } = await host();
+    const { userMessage: _, ...silent } = action;
+    await call("send", { place, label: "Take this", action: silent });
+    expect((send.mock.calls as any)[0][0].input[0].text).toBe("Take this");
+  });
+  it("sends nothing to an archived thread and remembers nothing", async () => {
+    const { call, send } = await host({ archivedAt: 1 });
+    expect(await call("send", { place, label: "x", action })).toEqual({ delivery: "archived", sent: null });
+    expect(send).not.toHaveBeenCalled();
+    expect((await call("sent", place)).sent).toEqual([]);
+  });
+  it("says when the agent is still at work, and refuses an answer that is too long", async () => {
+    const { call } = await host({ delivery: "queued" });
+    expect(await call("send", { place, label: "x", action })).toMatchObject({ delivery: "queued" });
+    await expect(call("send", { place, label: "x", action: { ...action, context: { a: "x".repeat(40_000) } } })).rejects.toThrow(/too long/);
+  });
+});
+
+describe("files", () => {
+  it("finds and reads a surface in thread storage and in the project", async () => {
+    const { call } = await host();
+    const storage = await call("find", { threadId: place.threadId, file: "reports/a.a2ui.json", source: "thread-storage" });
+    expect((await call("read", storage)).text).toBe("/data/thr/reports/a.a2ui.json");
+    const workspace = await call("find", { threadId: place.threadId, file: "a.a2ui.jsonl", source: "workspace" });
+    expect((await call("read", workspace)).text).toBe("/work/a.a2ui.jsonl");
+  });
+  it("reads nothing outside the folder and no other kind of file", async () => {
+    const { call, read } = await host();
+    for (const path of ["../a.a2ui.json", "/etc/a.a2ui.json", "x/../../a.a2ui.json", "secret.json", ".env"]) {
+      await expect(call("read", { target: { kind: "thread-storage", threadId: place.threadId, path } })).rejects.toThrow();
+    }
+    expect(read).not.toHaveBeenCalled();
+  });
+});
