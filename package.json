@@ -1,0 +1,46 @@
+{
+  "name": "bb-plugin-a2ui",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Agents answer with native interfaces: cards, charts, tables, comparisons and forms, drawn from A2UI instead of HTML pages.",
+  "license": "MIT",
+  "keywords": ["bb", "bb-plugin", "a2ui", "generative-ui"],
+  "engines": { "bb": ">=0.52", "bbPluginSdk": ">=0.6.255" },
+  "bb": {
+    "name": "A2UI",
+    "description": "Agents answer with native interfaces: cards, charts, tables, comparisons and forms, drawn from A2UI instead of HTML pages.",
+    "branding": { "icon": "./assets/icon.svg" },
+    "server": "./server.ts",
+    "app": "./app.tsx",
+    "skills": ["skills"]
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "build": "bb plugin build ."
+  },
+  "dependencies": {
+    "@a2ui/markdown-it": "0.2.7",
+    "@a2ui/react": "0.17.3",
+    "@a2ui/web_core": "0.19.1",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@get-bb/plugin-sdk": "0.6.255",
+    "@testing-library/dom": "^10.4.1",
+    "@testing-library/react": "^16.3.2",
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^26.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "better-sqlite3": "^13.0.3",
+    "cron-parser": "^5.5.0",
+    "hono": "^4.11.9",
+    "jsdom": "31.3.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "typescript": "^7.0.0",
+    "vitest": "5.1.2"
+  }
+}
