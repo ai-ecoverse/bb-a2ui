@@ -36,24 +36,24 @@
     "@a2ui/markdown-it": "0.2.7",
     "@a2ui/react": "0.17.3",
     "@a2ui/web_core": "0.19.1",
-    "zod": "^3.25.76"
+    "zod": "3.25.76"
   },
   "devDependencies": {
     "@get-bb/plugin-sdk": "0.6.255",
-    "@testing-library/dom": "^10.4.1",
-    "@testing-library/react": "^16.3.2",
-    "@types/better-sqlite3": "^9.6.0",
-    "@types/node": "^26.0.0",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.3",
+    "@types/better-sqlite3": "9.6.0",
+    "@types/node": "26.6.12",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "ajv": "8.21.0",
-    "better-sqlite3": "^13.0.3",
-    "cron-parser": "^5.5.0",
-    "hono": "^4.11.9",
+    "better-sqlite3": "13.2.0",
+    "cron-parser": "5.12.0",
+    "hono": "4.13.28",
     "jsdom": "31.3.0",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
-    "typescript": "^7.0.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "7.1.2",
     "vitest": "5.1.2"
   }
 }
