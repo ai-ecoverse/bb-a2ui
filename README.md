@@ -22,6 +22,14 @@ The skill in `skills/a2ui` teaches this to every agent, and the plugin tells
 them to make no new HTML pages. What a surface can't draw goes in as a picture.
 Pages in older messages are drawn by bb's own `inline-vis` plugin; leave it on.
 
+## Install
+
+```sh
+bb plugin install git:github.com/ai-ecoverse/bb-a2ui
+```
+
+It needs bb 0.52 or newer.
+
 ## Parts
 
 - `spec/` is the format, bb's four components `Table`, `Chart`, `Compare` and
