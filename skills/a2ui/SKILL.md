@@ -164,8 +164,8 @@ it is called again, so the reader moves a slider and sees what follows.
   `{"@call":"formatCurrency","args":{"currency":"EUR","value":{"@call":"js",…}}}`.
 - `Math.random` gives the same numbers in every run, so a simulation tells you
   and every reader the same.
-- An address of a picture has to stand in the surface as a whole. The code can
-  choose one from a list in `input`, but not put one together.
+- Write the address of a picture into the surface as a whole. The code may
+  choose one from a list in `input`; don't let it put one together.
 
 **Try it before you answer.** Write the surface to a file and run
 `bb a2ui check` on it. That makes every call and prints what it gives: take the

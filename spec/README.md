@@ -122,8 +122,9 @@ arguments.
 - **A failed call** has the value null. The reader is told that a part can't be
   shown, until the call works again.
 
-[Addresses](#addresses) are filled in before any call. A function can choose
-one from its input, but not put one together.
+The [addresses](#addresses) `thread-storage:` and `workspace:` are filled in
+before any call. A function can choose one from its input, but not put one
+together.
 
 `calls` in `samples/index.json` says what comes out of a call, and `results`
 what the calls of a sample surface give. `bb a2ui check` makes all calls of a
