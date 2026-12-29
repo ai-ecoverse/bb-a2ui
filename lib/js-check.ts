@@ -7,8 +7,13 @@ import { createCatalog } from "@/lib/components";
 import { call, createRunner, JsApi, type Port, type Said } from "@/lib/js";
 import type { SurfaceText } from "@/lib/surface";
 
-/** Less than the readers' devices allow (`LIMITS`): a phone takes a few times as long as this machine. */
+/**
+ * Less than any reader's device allows, so that what is fine here is fine there:
+ * a phone takes a few times as long, and Safari has less room for calls within
+ * one another. These are about 115 of them.
+ */
 const MILLISECONDS = 1000;
+const STACK_BYTES = 32 * 1024;
 const MILLISECONDS_IN_ALL = 20_000;
 const SHOWN = 200;
 
@@ -40,7 +45,7 @@ export async function checkCalls({ surfaceId, messages }: SurfaceText): Promise<
   const problems = new Set<string>();
   const results = new Map<string, string>();
   const pending = new Set<Promise<void>>();
-  const runner = createRunner(startWorker, MILLISECONDS);
+  const runner = createRunner(startWorker, { milliseconds: MILLISECONDS, stackBytes: STACK_BYTES });
   const js = createFunctionImplementation(JsApi, ({ [PLACE]: place, ...args }) => {
     const result = call(args, (program) => runner.run(program));
     const heard: Promise<void> = result.then(

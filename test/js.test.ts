@@ -8,7 +8,7 @@ import { readSurface } from "../lib/surface";
 const index = JSON.parse(readFileSync("spec/samples/index.json", "utf8"));
 
 describe("calls, as DoubbleVision tests them too", () => {
-  const runner = createRunner(startWorker, 500);
+  const runner = createRunner(startWorker, { milliseconds: 500 });
   afterAll(() => runner.end("Done"));
   it.each(index.calls as any[])("$why", async ({ args, value, fails }) => {
     // Twice, for nothing may be left of the first time.
@@ -38,6 +38,12 @@ describe("the calls of a surface", () => {
     const { problems, results } = await checkCalls(read(example!));
     expect(problems).toEqual([]);
     expect(results).toEqual(["end.text: \"€1,000 become **€1629**\"", expect.stringMatching(/^chart\.data: \[\{"year":0,"amount":1000\}/)]);
+  });
+  it("go no deeper than they can in Safari, which has the least room", async () => {
+    const code = "function sum(n) { return n === 0 ? 0 : n + sum(n - 1); }";
+    const surface = (input: number) => read(JSON.stringify({ createSurface: { surfaceId: "s", components: [{ id: "root", component: "Text", text: { "@call": "js", args: { code, input } } }] } }));
+    expect(await checkCalls(surface(100))).toEqual({ problems: [], results: ["root.text: 5050"] });
+    expect(await checkCalls(surface(200))).toEqual({ problems: [expect.stringContaining("Maximum call stack size exceeded")], results: [] });
   });
 });
 

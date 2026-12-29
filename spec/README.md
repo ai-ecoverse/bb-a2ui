@@ -117,8 +117,8 @@ arguments.
   old value stays until the new one is there. The reader is told when that takes
   a while.
 - **How far.** `codeBytes`, `resultBytes`, `callMemoryBytes` and
-  `callMilliseconds` in `samples/index.json`. A call that goes beyond them has
-  failed.
+  `callMilliseconds` in `samples/index.json`, and at least 100 calls within one
+  another. A call that goes beyond them has failed.
 - **A failed call** has the value null. The reader is told that a part can't be
   shown, until the call works again.
 
@@ -127,7 +127,8 @@ one from its input, but not put one together.
 
 `calls` in `samples/index.json` says what comes out of a call, and `results`
 what the calls of a sample surface give. `bb a2ui check` makes all calls of a
-file and prints what they give, with one second for each.
+file and prints what they give. It is stricter than any reader's device: each
+call has one second, and room for little more than those 100 calls.
 
 ## Answers
 

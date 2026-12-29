@@ -198,10 +198,12 @@ to correct one, write a new one.
 ## Limits
 
 A block holds up to 128 KB, a file 1 MB, both 400 components and 24 levels.
-The code of a call holds up to 32 KB, its result 256 KB, and it has 64 MB of
-memory. Properties a component doesn't have are ignored. A faulty component is
-left out, a failed call gives nothing, and the reader sees "Part of this can't
-be shown." If the message itself is wrong, they see only "This surface can't be
+The code of a call holds up to 32 KB, its result 256 KB. It has 64 MB of memory,
+and a function can call itself about 100 times deep: beyond that, use a loop.
+
+Properties a component doesn't have are ignored. A faulty component is left
+out, a failed call gives nothing, and the reader sees "Part of this can't be
+shown." If the message itself is wrong, they see only "This surface can't be
 shown."
 
 `bb a2ui check reports/builds.a2ui.json` says what is wrong with a file

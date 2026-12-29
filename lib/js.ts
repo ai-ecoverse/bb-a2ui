@@ -22,7 +22,7 @@ export async function call(args: Record<string, unknown>, run: (program: string)
 }
 
 /** What a worker gets, and what it says: that it is ready, then for each task a text or what went wrong. */
-export interface Task { id: number; program: string; milliseconds: number; memoryBytes: number }
+export interface Task { id: number; program: string; milliseconds: number; memoryBytes: number; stackBytes: number }
 export type Said = "ready" | { lost: string } | { id: number; text: string } | { id: number; problem: string };
 export interface Port { post: (task: Task) => void; end: () => void }
 
@@ -31,12 +31,14 @@ interface Job { program: string; wanted: number; isDone: boolean; text: Promise<
 /** After its time is up a program is stopped from inside. One that can't be, in the middle of a large number, loses its worker. */
 const GRACE = 1000;
 const IDLE = 60_000;
+/** Enough for about 450 calls within one another. Safari's workers end at about 200. */
+const STACK_BYTES = 128 * 1024;
 
 /**
  * Runs one program after another in a worker. The same program runs once for all
  * who wait for its text or still show it; what nobody waits for any more is left out.
  */
-export function createRunner(start: (hear: (said: Said) => void) => Port, milliseconds: number = LIMITS.callMilliseconds) {
+export function createRunner(start: (hear: (said: Said) => void) => Port, { milliseconds = LIMITS.callMilliseconds as number, stackBytes = STACK_BYTES } = {}) {
   const jobs = new Map<string, Job>();
   const queue: Job[] = [];
   let now: Job | null = null;
@@ -97,7 +99,7 @@ export function createRunner(start: (hear: (said: Said) => void) => Port, millis
   function ask() {
     if (now === null || port === null || !isReady) return;
     id += 1;
-    port.post({ id, program: now.program, milliseconds, memoryBytes: LIMITS.callMemoryBytes });
+    port.post({ id, program: now.program, milliseconds, memoryBytes: LIMITS.callMemoryBytes, stackBytes });
     timer = setTimeout(() => {
       close();
       finish((job) => job.reject(new Error(tooSlow(milliseconds))));
