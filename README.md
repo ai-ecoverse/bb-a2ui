@@ -3,7 +3,8 @@
 Agents answer with small interfaces: tables, charts, before/after pictures,
 options to pick from, and forms whose answer comes back to the agent. They
 describe them in [A2UI](https://a2ui.org) v1.0, and bb draws them in its own
-look. No HTML and no script from the agent runs.
+look. No HTML from the agent is shown and no script of it runs in the page. What
+a surface calculates runs in a sandbox.
 
 ![A comparison of two pictures, a report, a form and two options, light](docs/surfaces-light.png)
 ![The same in the dark](docs/surfaces-dark.png)
@@ -15,8 +16,11 @@ look. No HTML and no script from the agent runs.
   that opens the file beside the thread. It is read again when the agent stops.
 - A tap on a button sends a message: the person reads its words, the agent
   also gets the A2UI action. While the agent works, the message waits.
-
-- `bb a2ui check reports/builds.a2ui.json` says what is wrong with a file.
+- A surface can calculate. The function `js` calls a small JavaScript function
+  from the agent, again with every move of a slider. It runs in QuickJS in a
+  worker, without the page, the network or files, and for five seconds at most.
+- `bb a2ui check reports/builds.a2ui.json` says what is wrong with a file and
+  what its calculations give.
 
 The skill in `skills/a2ui` teaches this to every agent, and the plugin tells
 them to make no new HTML pages. What a surface can't draw goes in as a picture.
@@ -33,10 +37,14 @@ It needs bb 0.52 or newer.
 ## Parts
 
 - `spec/` is the format, bb's four components `Table`, `Chart`, `Compare` and
-  `Badge` as JSON Schema, and samples. DoubbleVision reads the same.
+  `Badge` and its function `js` as JSON Schema, and samples. DoubbleVision reads
+  the same.
 - `lib/surface.ts` reads and checks what an agent wrote; `lib/components.ts`
   checks each component. Neither draws anything.
 - `lib/action.ts` turns a tap into a message.
+- `lib/js.ts` makes the calls of `js`, one after another in a worker:
+  `lib/js-page.ts` has the one of the page, `lib/js-check.ts` the one of
+  `bb a2ui check`. Both run the code in `lib/js-sandbox.mjs`.
 - `lib/catalog.tsx`, `lib/styles.ts` hold the components and bb's theme.
 - `server.ts` sends, remembers what was sent, and reads files.
 

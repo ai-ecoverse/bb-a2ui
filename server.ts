@@ -8,6 +8,7 @@ import {
 } from "@get-bb/plugin-sdk";
 import { actionForAgent, actionWords, CONTEXT_BYTES } from "./lib/action";
 import { checkComponent } from "./lib/components";
+import { checkCalls } from "./lib/js-check";
 import { LIMITS, mapFileAddresses, readPath, readSurface } from "./lib/surface";
 import { rpcContract, type Sent, type SurfaceTarget } from "./contract";
 
@@ -15,7 +16,7 @@ export type { rpcContract } from "./contract";
 
 const FILE = /\.a2ui\.jsonl?$/i;
 const TEACH = [
-  "To show the user something (a table, chart, report, diagram, mockup, comparison, choice or form), answer with an A2UI surface as the `a2ui` skill says.",
+  "To show the user something (a table, chart, report, diagram, mockup, comparison, calculator, choice or form), answer with an A2UI surface as the `a2ui` skill says.",
   "Make no new HTML pages for that, no `inline-vis` block and no `::inline-vis` line, even if another skill offers them. What a surface can't draw is a picture in it.",
   "A surface never asks for a password, key or token: what is typed there is stored in the thread. `bb secret request` asks for those.",
 ].join(" ");
@@ -142,9 +143,10 @@ export default async function plugin(bb: BbPluginApi) {
             const read = readSurface(text, { maxBytes: LIMITS.fileBytes, check: checkComponent });
             if (!read.ok) return { exitCode: 1, stdout: `${[`Not drawn: ${read.reason}`, ...read.problems].join("\n")}\n` };
             const left = read.hasMissing && read.problems.length === 0 ? ["A component names a child that isn't there."] : read.problems;
-            const pictures = await picturesMissing(threadId, read.messages);
-            if (left.length + pictures.length > 0) return { exitCode: 1, stdout: `Drawn in part\n${[...left, ...pictures].join("\n")}\n` };
-            return { exitCode: 0, stdout: "Fine\n" };
+            const [pictures, calls] = await Promise.all([picturesMissing(threadId, read.messages), checkCalls(read)]);
+            const problems = [...left, ...pictures, ...calls.problems];
+            if (problems.length > 0) return { exitCode: 1, stdout: `${["Drawn in part", ...problems].join("\n")}\n` };
+            return { exitCode: 0, stdout: `${["Fine", ...calls.results].join("\n")}\n` };
           },
         }),
       },

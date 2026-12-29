@@ -8,6 +8,7 @@ import { actionForAgent, actionWords, type SurfaceAction } from "../lib/action";
 import { bbCatalog } from "../lib/catalog";
 import { arrange, numberText, readRows } from "../lib/chart";
 import { checkComponent, OWN_APIS } from "../lib/components";
+import { JsApi } from "../lib/js";
 import { BB_CATALOG_ID, filePlace, LIMITS, mapFileAddresses, readSurface, readValues } from "../lib/surface";
 
 const json = (path: string) => JSON.parse(readFileSync(path, "utf8")) as any;
@@ -47,7 +48,7 @@ describe("surfaces", () => {
   });
   it("reads the skill's own examples whole", () => {
     const blocks = [...readFileSync("skills/a2ui/SKILL.md", "utf8").matchAll(/```a2ui\n([\s\S]*?)\n```/g)].map((match) => match[1]!);
-    expect(blocks).toHaveLength(2);
+    expect(blocks).toHaveLength(3);
     for (const block of blocks) expect(readSurface(block, { check: checkComponent })).toMatchObject({ ok: true, hasMissing: false });
   });
 });
@@ -71,6 +72,14 @@ describe("components", () => {
       const { component: _, ...properties } = catalog.components[api.name].allOf[1].properties;
       expect(Object.keys(api.schema.shape).sort()).toEqual(Object.keys(properties).sort());
     }
+  });
+  it("have one function beside them, the same in the catalog and in the code", () => {
+    expect(Object.keys(catalog.functions)).toEqual([JsApi.name]);
+    const { properties, returnType } = catalog.functions[JsApi.name];
+    expect([Object.keys(properties.args.properties), returnType]).toEqual([Object.keys(JsApi.schema.shape), JsApi.returnType]);
+    const validate = ajv.getSchema(`${catalog.$id}#/functions/${JsApi.name}`)!;
+    for (const { args, fails } of index.calls) if (!fails) expect(validate({ "@call": "js", args })).toBe(true);
+    for (const args of [{ input: 1 }, { code: "() => 1", rate: 5 }]) expect(validate({ "@call": "js", args })).toBe(false);
   });
   it.each(index.components.map((sample: any) => [`${sample.component.component}: ${sample.why ?? "fine"}`, sample]) as [string, any][])("%s", (_name, sample: any) => {
     const validate = ajv.getSchema(`${catalog.$id}#/components/${sample.component.component}`)!;

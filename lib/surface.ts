@@ -11,6 +11,11 @@ export const LIMITS = {
   messages: 200,
   components: 400,
   depth: 24,
+  // Of a call of `js`: its code, its result, and what it may use up.
+  codeBytes: 32 * 1024,
+  resultBytes: 256 * 1024,
+  callMemoryBytes: 64 * 1024 * 1024,
+  callMilliseconds: 5000,
   drawnComponents: 3000,
 } as const;
 

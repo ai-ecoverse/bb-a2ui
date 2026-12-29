@@ -15,9 +15,11 @@ export const STYLES = `
 --a2ui-card-box-shadow:none;--a2ui-card-padding:.875rem;--a2ui-card-margin:0;--a2ui-row-margin:0;--a2ui-column-margin:0;
 --a2ui-textfield-border:1px solid var(--input);
 --a2-series-1:#257de0;--a2-series-2:#f47230;--a2-series-3:#00b894;--a2-series-4:#f2a600;--a2-series-5:#ee7fac;--a2-series-6:#008a17;
-display:block;min-width:0;color:var(--foreground);line-height:1.5}
+display:block;position:relative;min-width:0;color:var(--foreground);line-height:1.5}
 .a2ui-surface.a2ui-dark{--a2-series-1:#338ced;--a2-series-2:#e76624;--a2-series-3:#00a888;--a2-series-4:#d28e05;--a2-series-5:#e24d8b;--a2-series-6:#0aac23}
 .a2-note{font-size:var(--a2-small);color:var(--muted-foreground);margin-top:.5rem}
+.a2-busy{position:absolute;top:0;right:0;pointer-events:none;background:var(--popover);color:var(--popover-foreground);border:1px solid var(--border);border-radius:99px;padding:.0625rem .625rem;font-size:var(--a2-small);animation:a2-late .6s step-end both}
+@keyframes a2-late{from{opacity:0}}
 .a2-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .a2-text{min-width:0;overflow-wrap:anywhere}.a2-text>*{margin:0}.a2-text>*+*{margin-top:.5rem}
 .a2-text h1{font-size:1.45em;font-weight:600;line-height:1.25}.a2-text h2{font-size:1.25em;font-weight:600;line-height:1.3}

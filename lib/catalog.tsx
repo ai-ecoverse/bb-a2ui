@@ -1,5 +1,5 @@
-// bb's catalog: A2UI's basic components as they are, and the few that agents'
-// pages need and the basic catalog lacks.
+// bb's catalog: A2UI's basic components and functions as they are, and the few
+// that agents' pages need and the basic catalog lacks.
 import { renderMarkdown } from "@a2ui/markdown-it";
 import { createComponentImplementation, type ReactCatalogComponent } from "@a2ui/react";
 import { Catalog, sanitizeMediaUrl } from "@a2ui/web_core";
@@ -7,6 +7,7 @@ import { BASIC_FUNCTIONS, basicCatalog, ButtonApi, ImageApi, TextApi } from "@a2
 import { createContext, useContext, useLayoutEffect, useRef, useState } from "react";
 import { Chart } from "@/components/chart";
 import { BadgeApi, ChartApi, CompareApi, TableApi } from "@/lib/components";
+import { js, WaitingContext } from "@/lib/js-page";
 import { useSending } from "@/lib/sending";
 import { BB_CATALOG_ID } from "@/lib/surface";
 
@@ -48,9 +49,10 @@ const Table = createComponentImplementation(TableApi, ({ props }) => {
   );
 });
 
-const ChartView = createComponentImplementation(ChartApi, ({ props }) => (
-  <Chart kind={props.kind} data={props.data} x={props.x} y={props.y} series={props.series} title={props.title ?? ""} unit={props.unit ?? ""} horizontal={props.horizontal ?? false} height={props.height ?? 220} />
-));
+const ChartView = createComponentImplementation(ChartApi, ({ props }) => {
+  const isWaiting = useContext(WaitingContext) && props.data === undefined;
+  return <Chart kind={props.kind} data={props.data} x={props.x} y={props.y} series={props.series} title={props.title ?? ""} unit={props.unit ?? ""} horizontal={props.horizontal ?? false} height={props.height ?? 220} isWaiting={isWaiting} />;
+});
 
 const Compare = createComponentImplementation(CompareApi, ({ props }) => {
   const [at, setAt] = useState(50);
@@ -133,7 +135,7 @@ export const bbCatalog = new Catalog<ReactCatalogComponent>(
   BB_CATALOG_ID,
   "1.0",
   [...[...basicCatalog.components.values()].filter((component) => !names.has(component.name)), ...own] as ReactCatalogComponent[],
-  BASIC_FUNCTIONS,
+  [...BASIC_FUNCTIONS, js],
 );
 
 // A page keeps one class per element name for good. After an update of the
