@@ -45,6 +45,11 @@ describe("the calls of a surface", () => {
     expect(await checkCalls(surface(100))).toEqual({ problems: [], results: ["root.text: 5050"] });
     expect(await checkCalls(surface(200))).toEqual({ problems: [expect.stringContaining("Maximum call stack size exceeded")], results: [] });
   });
+  it("end from outside in the middle of a step that the engine can't interrupt", async () => {
+    const code = "() => Array.prototype.reverse.call({ length: 2 ** 53 - 1 })";
+    const surface = read(JSON.stringify({ createSurface: { surfaceId: "s", components: [{ id: "root", component: "Text", text: { "@call": "js", args: { code } } }] } }));
+    expect(await checkCalls(surface)).toEqual({ problems: ["root.text: It takes longer than 1 s"], results: [] });
+  });
 });
 
 /** A worker that only does what the test says. */

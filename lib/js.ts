@@ -3,7 +3,7 @@
 // a QuickJS of its own, in a worker: lib/js-page.ts has the one of the page,
 // lib/js-check.ts the one of `bb a2ui check`.
 import { z } from "zod";
-import { LIMITS } from "@/lib/surface";
+import { depthOf, LIMITS } from "@/lib/surface";
 // Not a .js: bb takes every one of those as a module when it loads a plugin from a folder.
 import RUN from "@/spec/run.js.txt";
 
@@ -18,7 +18,9 @@ export async function call(args: Record<string, unknown>, run: (program: string)
   if (code.length > LIMITS.codeBytes) throw new RangeError("The code is too long");
   const text = await run(`(${RUN})(${JSON.stringify(code)}, ${JSON.stringify(JSON.stringify(input))})`);
   if (text.length > LIMITS.resultBytes) throw new RangeError("The result is too long");
-  return JSON.parse(text);
+  const result: unknown = JSON.parse(text);
+  if (depthOf(result, LIMITS.resultDepth + 1) > LIMITS.resultDepth) throw new RangeError("The result is nested too deeply");
+  return result;
 }
 
 /** What a worker gets, and what it says: that it is ready, then for each task a text or what went wrong. */

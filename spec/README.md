@@ -113,12 +113,13 @@ arguments.
 - **What is evaluated.** `run.js.txt` as it is, called with two texts: the code,
   and the input as JSON. So `Math.random` gives the same numbers in every run
   and in every client. `Date` knows the reader's time zone.
-- **When.** When its component is drawn, and again when the input changes. The
-  old value stays until the new one is there. The reader is told when that takes
-  a while.
-- **How far.** `codeBytes`, `resultBytes`, `callMemoryBytes` and
+- **When.** At the latest when its component is drawn, and again when the input
+  changes. The old value stays until the new one is there. The reader is told
+  when that takes a while.
+- **How far.** `codeBytes`, `resultBytes`, `resultDepth`, `callMemoryBytes` and
   `callMilliseconds` in `samples/index.json`, and at least 100 calls within one
-  another. A call that goes beyond them has failed.
+  another. A call that goes beyond them has failed. The engine can't interrupt
+  every step from inside, so a client also needs a way to end it from outside.
 - **A failed call** has the value null. The reader is told that a part can't be
   shown, until the call works again.
 

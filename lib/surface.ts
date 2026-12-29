@@ -14,6 +14,7 @@ export const LIMITS = {
   // Of a call of `js`: its code, its result, and what it may use up.
   codeBytes: 32 * 1024,
   resultBytes: 256 * 1024,
+  resultDepth: 256,
   callMemoryBytes: 64 * 1024 * 1024,
   callMilliseconds: 5000,
   drawnComponents: 3000,
@@ -93,7 +94,8 @@ function readSequence(text: string): unknown[] {
   return values;
 }
 
-function depthOf(value: unknown, limit: number): number {
+/** How many lists and objects are within one another. It stops counting at the limit. */
+export function depthOf(value: unknown, limit: number): number {
   if (typeof value !== "object" || value === null) return 0;
   if (limit === 0) return 1;
   let deepest = 0;
