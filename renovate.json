@@ -1,4 +1,11 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["github>ai-ecoverse/slicc-shared-web", "github>ai-ecoverse/.github:bb-plugins"]
+  "extends": ["github>ai-ecoverse/slicc-shared-web", "github>ai-ecoverse/.github:bb-plugins"],
+  "packageRules": [
+    {
+      "description": "Hold zod below 4. @a2ui/react and @a2ui/web_core carry their own zod 3, and component schemas written with zod 4 do not type-check against them (lib/catalog.tsx, lib/components.ts). Lift this rule when @a2ui/react moves to zod 4.",
+      "matchPackageNames": ["zod"],
+      "allowedVersions": "<4"
+    }
+  ]
 }
