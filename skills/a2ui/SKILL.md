@@ -1,14 +1,14 @@
 ---
 name: a2ui
-description: "Show something in the chat: a table, chart, report, diagram, mockup, map, before/after pictures, options to pick from, or a form whose answer comes back to you. Use it whenever you would make an HTML page, an inline-vis block or an artifact. Write an a2ui fenced block, or an .a2ui.json file for something large or lasting."
+description: "Show something in the chat: a table, chart, report, diagram, mockup, map, before/after pictures, a calculator or explorer to play with, options to pick from, or a form whose answer comes back to you. Use it whenever you would make an HTML page, an inline-vis block or an artifact. Write an a2ui fenced block, or an .a2ui.json file for something large or lasting."
 ---
 
 # A2UI surfaces
 
 A surface is a small interface you describe as JSON. bb and DoubbleVision draw
 it in their own look, with dark mode, phone width and accessibility done for
-you. There is no HTML, CSS or script in it, and you make no HTML pages beside
-it: what the components can't draw is a picture in it.
+you. There is no HTML or CSS in it, and you make no HTML pages beside it: what
+the components can't draw is a picture in it.
 
 Use one when the reader should **see** numbers or pictures, or **pick or fill
 in** something. Plain text stays plain text.
@@ -21,10 +21,10 @@ in** something. Plain text stays plain text.
 | read values in rows | `Table` |
 | choose one of a few things | a `Card` with a `Button` each |
 | see a mockup, a diagram, a map, a 3D view | `Image`, [drawn by you](#pictures) |
-| play through a calculation or an explorer | the usual cases in `Tabs`, a `Table` or `Card`s side by side; or inputs and a `Button`, and you answer with the result |
+| play through a calculation or an explorer | `Slider`, `ChoicePicker` or `TextField`, and [`js`](#calculations) for all that follows from them |
 | answer several questions at once | `ChoicePicker`, `CheckBox`, `TextField`, `Slider`, one `Button` |
 
-Nothing in a surface moves or computes by itself. Don't promise it.
+Nothing in a surface moves by itself. Don't promise it.
 
 ## In the reply
 
@@ -135,6 +135,43 @@ surface: what is typed there is stored in the thread, and a `TextField` with
 `"variant":"obscured"` is left out. Use `bb secret request`, as the `secrets`
 skill says.
 
+## Calculations
+
+`js` calls a function you write. It can stand wherever a value can: as a text,
+as the `rows` of a `Table`, as the `data` of a `Chart`. When its input changes
+it is called again, so the reader moves a slider and sees what follows.
+
+````text
+```a2ui
+{"createSurface":{"surfaceId":"savings",
+ "dataModel":{"plan":{"rate":5,"years":10}},
+ "components":[
+ {"id":"root","component":"Column","children":["rate","years","end","chart"]},
+ {"id":"rate","component":"Slider","label":"Interest in %","max":10,"value":{"@path":"/plan/rate"}},
+ {"id":"years","component":"Slider","label":"Years","min":1,"max":40,"value":{"@path":"/plan/years"}},
+ {"id":"end","component":"Text","text":{"@call":"js","args":{"code":"({rate, years}) => `€1,000 become **€${(1000 * (1 + rate / 100) ** years).toFixed(0)}**`","input":{"@path":"/plan"}}}},
+ {"id":"chart","component":"Chart","kind":"area","unit":"€","x":"year","y":"amount","data":{"@call":"js","args":{"code":"({rate, years}) => Array.from({length: years + 1}, (_, year) => ({year, amount: 1000 * (1 + rate / 100) ** year}))","input":{"@path":"/plan"}}}}]}}
+```
+````
+
+- `code` is the text of one JavaScript function. `input` is its only argument:
+  a part of the data as above, or `{"rate":{"@path":"/plan/rate"},"base":1000}`.
+- The code has the language and nothing else: no page, network, files, timers
+  or `Intl`. Long tables belong in the data, not in the code.
+- A `TextField` holds a text, also with the variant `number`: `Number(amount)`.
+- `toLocaleString` doesn't group digits. `formatNumber` and `formatCurrency` do,
+  as the reader is used to, around the call:
+  `{"@call":"formatCurrency","args":{"currency":"EUR","value":{"@call":"js",…}}}`.
+- `Math.random` gives the same numbers in every run, so a simulation tells you
+  and every reader the same.
+- Write the address of a picture into the surface as a whole. The code may
+  choose one from a list in `input`; don't let it put one together.
+
+**Try it before you answer.** Write the surface to a file and run
+`bb a2ui check` on it. That makes every call and prints what it gives: take the
+numbers in your own words from there. A call has a second in the check. A phone
+is slower and stops it after five.
+
 ## A file, for something large or lasting
 
 A report, or anything you will keep up to date, goes into a file that ends in
@@ -161,9 +198,13 @@ to correct one, write a new one.
 ## Limits
 
 A block holds up to 128 KB, a file 1 MB, both 400 components and 24 levels.
+The code of a call holds up to 32 KB, its result 256 KB. It has 64 MB of memory,
+and a function can call itself about 100 times deep: beyond that, use a loop.
+
 Properties a component doesn't have are ignored. A faulty component is left
-out, and the reader sees "Part of this can't be shown." If the message itself
-is wrong, they see only "This surface can't be shown."
+out, a failed call gives nothing, and the reader sees "Part of this can't be
+shown." If the message itself is wrong, they see only "This surface can't be
+shown."
 
 `bb a2ui check reports/builds.a2ui.json` says what is wrong with a file
 (`--source workspace` for one in the project).

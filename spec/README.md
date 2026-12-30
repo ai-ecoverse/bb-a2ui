@@ -7,7 +7,8 @@ against `samples/`.
 | File | Holds |
 | --- | --- |
 | `message.schema.json` | one message of a surface |
-| `catalog.json` | bb's four components |
+| `catalog.json` | bb's four components and its function |
+| `run.js.txt` | what a client evaluates for the function `js` |
 | `a2ui/common_types.json` | A2UI's own types, which the catalog refers to |
 | `samples/index.json` | limits, and what must come out of every sample |
 | `samples/surfaces/` | surfaces, sound and faulty |
@@ -60,11 +61,11 @@ one after another. In this order:
 | The reader sees | When |
 | --- | --- |
 | the surface | all is well |
-| the surface and "Part of this can't be shown." | a component is faulty, or a child isn't there |
+| the surface and "Part of this can't be shown." | a component is faulty, a child isn't there, or a call of `js` failed |
 | "This surface can't be shown." | it is refused |
 
 `samples/index.json` has the limits and names the reason for each refusal.
-Nothing an agent writes is ever run.
+Of what an agent writes, only the code for [`js`](#functions) is ever run.
 
 ## Addresses
 
@@ -91,6 +92,45 @@ how numbers are written.
 
 A tap on a picture opens it large, except in a `Button` and with the variants
 `icon` and `avatar`.
+
+## Functions
+
+All of A2UI's basic catalog, and `js`. It calls a function that the agent wrote:
+
+```json
+{"@call":"js","args":{
+ "code":"({rate, years}) => 1000 * (1 + rate / 100) ** years",
+ "input":{"rate":{"@path":"/rate"},"years":{"@path":"/years"}}}}
+```
+
+`code` is the text of one JavaScript function, `input` is its only argument,
+and what it returns is the value. Both cross over as JSON. There are no other
+arguments.
+
+- **Where it runs.** In [QuickJS-NG](https://github.com/quickjs-ng/quickjs),
+  off the main thread, and in a new runtime for every call. It has the language
+  and nothing else: no page, network, files, timers or `Intl`.
+- **What is evaluated.** `run.js.txt` as it is, called with two texts: the code,
+  and the input as JSON. So `Math.random` gives the same numbers in every run
+  and in every client. `Date` knows the reader's time zone.
+- **When.** At the latest when its component is drawn, and again when the input
+  changes. The old value stays until the new one is there. The reader is told
+  when that takes a while.
+- **How far.** `codeBytes`, `resultBytes`, `resultDepth`, `callMemoryBytes` and
+  `callMilliseconds` in `samples/index.json`, and at least 100 calls within one
+  another. A call that goes beyond them has failed. The engine can't interrupt
+  every step from inside, so a client also needs a way to end it from outside.
+- **A failed call** has the value null. The reader is told that a part can't be
+  shown, until the call works again.
+
+The [addresses](#addresses) `thread-storage:` and `workspace:` are filled in
+before any call. A function can choose one from its input, but not put one
+together.
+
+`calls` in `samples/index.json` says what comes out of a call, and `results`
+what the calls of a sample surface give. `bb a2ui check` makes all calls of a
+file and prints what they give. It is stricter than any reader's device: each
+call has one second, and room for little more than those 100 calls.
 
 ## Answers
 

@@ -36,6 +36,7 @@
     "@a2ui/markdown-it": "0.2.7",
     "@a2ui/react": "0.17.3",
     "@a2ui/web_core": "0.19.1",
+    "quickjs-wasi": "3.10.0",
     "zod": "3.25.76"
   },
   "devDependencies": {

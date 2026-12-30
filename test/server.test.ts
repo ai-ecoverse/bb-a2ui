@@ -94,6 +94,35 @@ describe("bb a2ui check", () => {
     expect(await check(create({ id: "root", component: "Chart", kind: "line", data: [], x: "day", y: ["before", "now"] }))).toEqual([1, expect.stringMatching(/^Not drawn: no-root\nroot: .*\by\b/)]);
     expect((await harness.behavior.runCli(["check", "a.a2ui.json"])).exitCode).toBe(2);
   });
+  it("makes the calls of a surface and says what they give, or where they fail", async () => {
+    const { harness, read } = await host();
+    const text = (code: string, input?: unknown) => ({ "@call": "js", args: { code, input } });
+    const check = async (...components: unknown[]) => {
+      const surface = { createSurface: { surfaceId: "s", dataModel: { years: 10 }, components } };
+      read.mockResolvedValueOnce({ content: JSON.stringify(surface), contentEncoding: "utf8", sizeBytes: 10 } as never);
+      const { exitCode, stdout } = await harness.behavior.runCli(["check", "a.a2ui.json"], { threadId: place.threadId });
+      return [exitCode, ...stdout.trimEnd().split("\n")];
+    };
+    const years = { years: { "@path": "/years" } };
+    const label = { id: "label", component: "Text", text: "Send" };
+    expect(await check(
+      { id: "root", component: "Column", children: ["sum", "send"] },
+      { id: "sum", component: "Text", text: { "@call": "formatNumber", args: { value: text("({years}) => years * 1000", years) } } },
+      { id: "send", component: "Button", child: "label", action: { event: { name: "send", context: { sum: text("({years}) => years + 1", years) } } } },
+      label,
+    )).toEqual([0, "Fine", "sum.text: 10000", "send.action: 11"]);
+    expect(await check(
+      { id: "root", component: "Column", children: ["name", "beside", "loop", "label"] },
+      { id: "name", component: "Text", text: text("({years}) => yaers * 2", years) },
+      { id: "beside", component: "Text", text: { "@call": "js", args: { code: "({years}) => years", ...years } } },
+      { id: "loop", component: "Text", text: text("() => {\n  for (;;);\n}") },
+      label,
+    )).toEqual([1, "Drawn in part",
+      "beside.text: js takes only code and input. years belongs in input",
+      "name.text: ReferenceError: yaers is not defined (1:14)",
+      "loop.text: It takes longer than 1 s",
+    ]);
+  });
   it("names pictures that nobody would see", async () => {
     const { harness, read } = await host();
     const image = (url: string) => ({ createSurface: { surfaceId: "s", components: [{ id: "root", component: "Image", url }] } });

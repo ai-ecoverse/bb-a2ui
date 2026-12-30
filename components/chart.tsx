@@ -16,6 +16,8 @@ export interface ChartProps {
   title: string;
   height: number;
   horizontal: boolean;
+  /** Whether its rows are still being calculated: it keeps their place then. */
+  isWaiting: boolean;
 }
 
 export function Chart(props: ChartProps) {
@@ -24,7 +26,8 @@ export function Chart(props: ChartProps) {
   const [box, width] = useWidth<HTMLDivElement>();
   const [over, setOver] = useState<string | null>(null);
   const label = useId();
-  if (data.xs.length === 0) return <div className="a2-note">No data</div>;
+  const isEmpty = data.xs.length === 0;
+  if (isEmpty && !props.isWaiting) return <div className="a2-note">No data</div>;
   const names = data.series.filter((name) => name !== "");
   const shown = over === null ? null : data.series.map((name) => ({ name, value: data.value(over, name) }));
 
@@ -32,7 +35,7 @@ export function Chart(props: ChartProps) {
     <figure className="a2-chart" aria-labelledby={title === "" ? undefined : label}>
       {title === "" ? null : <figcaption id={label}>{title}</figcaption>}
       <div ref={box} className="a2-plot" onPointerLeave={() => setOver(null)}>
-        {width === 0 ? <div style={{ height: horizontal && kind === "bar" ? data.xs.length * 30 : props.height }} /> : horizontal && kind === "bar" ? (
+        {width === 0 || isEmpty ? <div style={{ height: horizontal && kind === "bar" && !isEmpty ? data.xs.length * 30 : props.height }} /> : horizontal && kind === "bar" ? (
           <Rows data={data} width={width} unit={unit} onOver={setOver} />
         ) : (
           <Plot {...props} arranged={data} width={width} over={over} onOver={setOver} />

@@ -1,7 +1,7 @@
 // What components a surface may have and what belongs to each: A2UI's basic
 // ones and bb's four. Without any drawing, so that the server can check too.
 // The same is written down as JSON Schema in spec/catalog.json.
-import { getKnownSchemaKeys, PayloadValidator, RELAXED_VALIDATION, Catalog } from "@a2ui/web_core";
+import { getKnownSchemaKeys, PayloadValidator, RELAXED_VALIDATION, Catalog, type FunctionImplementation } from "@a2ui/web_core";
 import {
   AudioPlayerApi, BASIC_FUNCTIONS, ButtonApi, CardApi, CheckBoxApi, ChoicePickerApi, ColumnApi, DateTimeInputApi, DividerApi, IconApi, ImageApi, ListApi, ModalApi, RowApi, SliderApi, TabsApi, TextApi, TextFieldApi, VideoApi,
 } from "@a2ui/web_core/catalogs/basic/v1";
@@ -52,7 +52,8 @@ const BASIC_APIS = [
   AudioPlayerApi, ButtonApi, CardApi, CheckBoxApi, ChoicePickerApi, ColumnApi, DateTimeInputApi, DividerApi, IconApi, ImageApi, ListApi, ModalApi, RowApi, SliderApi, TabsApi, TextApi, TextFieldApi, VideoApi,
 ];
 
-const catalog = new Catalog(BB_CATALOG_ID, "1.0", [...BASIC_APIS, ...OWN_APIS], BASIC_FUNCTIONS);
+export const createCatalog = (functions: FunctionImplementation[]) => new Catalog(BB_CATALOG_ID, "1.0", [...BASIC_APIS, ...OWN_APIS], functions);
+const catalog = createCatalog(BASIC_FUNCTIONS);
 const validator = new PayloadValidator(catalog, RELAXED_VALIDATION);
 
 /**

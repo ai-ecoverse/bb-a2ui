@@ -1,12 +1,13 @@
 import { A2uiSurface, MarkdownContext, type ReactCatalogComponent } from "@a2ui/react";
 import { renderMarkdown } from "@a2ui/markdown-it";
 import { MessageProcessor, type SurfaceModel } from "@a2ui/web_core";
-import { Component, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Component, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useRealtime, useRpc } from "@get-bb/plugin-sdk/app";
 import type { rpcContract, Sent } from "@/contract";
 import type { SurfaceAction } from "@/lib/action";
 import { basicCatalog, bbCatalog } from "@/lib/catalog";
 import { checkComponent } from "@/lib/components";
+import { callsOf, WaitingContext } from "@/lib/js-page";
 import { SendingContext, type Sending } from "@/lib/sending";
 import { mapFileAddresses, readSurface, type SurfaceText } from "@/lib/surface";
 import { STYLES } from "@/lib/styles";
@@ -65,6 +66,9 @@ function Drawn({ read, place, address }: { read: SurfaceText; place: Place; addr
     return () => errors.unsubscribe();
   }, [surface]);
 
+  const calls = callsOf(surface);
+  const { isWaiting, hasFailed } = useSyncExternalStore(calls.subscribe, () => calls.state);
+
   const { threadId, messageId, index } = place;
   useRealtime("changed", (payload) => {
     if ((payload as { threadId?: string }).threadId === threadId) setNotice((before) => (before === WAITS ? null : before));
@@ -117,14 +121,17 @@ function Drawn({ read, place, address }: { read: SurfaceText; place: Place; addr
   const sending = useMemo<Sending>(() => ({ stateOf: (component) => sent.get(component) ?? "ready", begin }), [sent, begin]);
 
   return (
-    <div className={`a2ui-surface ${isDark ? "a2ui-dark" : "a2ui-light"}`} data-a2ui-problem={problem ?? undefined}>
+    <div className={`a2ui-surface ${isDark ? "a2ui-dark" : "a2ui-light"}`} aria-busy={isWaiting || undefined} data-a2ui-problem={problem ?? undefined}>
       <style>{STYLES}</style>
       <MarkdownContext.Provider value={renderMarkdown}>
         <SendingContext.Provider value={sending}>
-          <A2uiSurface surface={surface} />
+          <WaitingContext.Provider value={isWaiting}>
+            <A2uiSurface surface={surface} />
+          </WaitingContext.Provider>
         </SendingContext.Provider>
       </MarkdownContext.Provider>
-      {!read.hasMissing ? null : <div className="a2-note" role="note">Part of this can't be shown.</div>}
+      {isWaiting ? <div className="a2-busy">Calculating…</div> : null}
+      {!read.hasMissing && !hasFailed ? null : <div className="a2-note" role="note">Part of this can't be shown.</div>}
       {notice === null ? null : <div className="a2-note" role="status">{notice}</div>}
     </div>
   );

@@ -9,7 +9,8 @@
     "types": ["node"],
     "paths": { "@/*": ["./*"] },
     "noEmit": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "allowJs": true
   },
   "include": ["server.ts", "app.tsx", "contract.ts", "components", "lib", "test", "vitest.config.ts"]
 }
