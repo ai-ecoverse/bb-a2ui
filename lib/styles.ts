@@ -54,6 +54,15 @@ display:block;position:relative;min-width:0;color:var(--foreground);line-height:
 .a2-compare input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0;touch-action:pan-y}
 .a2-compare:focus-within{outline:2px solid var(--ring)}
 .a2-label{position:absolute;bottom:10px;background:#000a;color:#fff;border-radius:99px;padding:.125rem .625rem;font-size:var(--a2-small)}
+.a2-video{display:block;max-width:100%;max-height:30rem;border-radius:var(--radius);align-self:flex-start;background:#000}
+.a2-model{margin:0;width:100%;min-width:0}.a2-model>div{position:relative}
+.a2-model canvas{display:block;width:100%;aspect-ratio:4/3;max-height:22rem;border:1px solid var(--border);border-radius:var(--radius);background:var(--muted);cursor:grab}
+.a2-model canvas:active{cursor:grabbing}.a2-model canvas:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.a2-model .a2-note{position:absolute;inset:0;display:grid;place-items:center;margin:0;pointer-events:none}
+.a2-model figcaption{font-size:var(--a2-small);color:var(--muted-foreground);margin-top:.375rem}
+.a2-file{display:flex;align-items:center;gap:.75rem;min-height:2.75rem;padding:.5rem .75rem;border:1px solid var(--border);border-radius:var(--radius);color:var(--foreground);text-decoration:none}
+.a2-file:hover{background:var(--accent)}.a2-file:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.a2-file span{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:500}.a2-file small{font-size:var(--a2-small);color:var(--muted-foreground)}
 .a2-badge{display:inline-flex;align-items:center;gap:.25rem;align-self:flex-start;white-space:nowrap;border-radius:99px;padding:.0625rem .625rem;font-size:var(--a2-small);font-weight:500;background:var(--muted);color:var(--foreground)}
 .a2-good{background:color-mix(in oklab,var(--success,#16a34a) 16%,transparent)}
 .a2-warning{background:color-mix(in oklab,var(--warning,#d97706) 18%,transparent)}

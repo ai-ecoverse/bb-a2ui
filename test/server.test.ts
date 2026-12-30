@@ -1,5 +1,8 @@
+import { experimental_BbHttpError as BbHttpError } from "@get-bb/plugin-sdk";
+import { gunzipSync } from "node:zlib";
 import { createFakePluginHost } from "@get-bb/plugin-sdk/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { MODULES, THREE_PATH } from "../lib/three";
 import plugin from "../server";
 
 const place = { threadId: "thr_abcd2345", messageId: "msg_1", index: 0 };
@@ -137,4 +140,35 @@ describe("bb a2ui check", () => {
     expect(await check("workspace:docs/a.svg")).toContain("Make it a PNG");
     expect(await check("https://example.com/a.png")).toBe("Fine\n");
   });
+  it("takes films and models, also a film too long to be read whole", async () => {
+    const { harness, read } = await host();
+    const check = async (component: string, url: string, status: number | null = null) => {
+      read.mockResolvedValueOnce({ content: JSON.stringify({ createSurface: { surfaceId: "s", components: [{ id: "root", component, url }] } }), contentEncoding: "utf8", sizeBytes: 10 } as never);
+      if (status !== null) read.mockRejectedValueOnce(new BbHttpError({ status, code: null, message: "", body: null } as never));
+      return (await harness.behavior.runCli(["check", "a.a2ui.json"], { threadId: place.threadId })).stdout;
+    };
+    expect(await check("Video", "thread-storage:a.mov")).toBe("Fine\n");
+    expect(await check("Video", "thread-storage:a.mp4", 413)).toBe("Fine\n");
+    expect(await check("Video", "thread-storage:a.mp4", 404)).toContain("There is no such file.");
+    expect(await check("Model", "workspace:parts/a.glb")).toBe("Fine\n");
+    expect(await check("Model", "workspace:parts/a.glb", 404)).toContain("There is no such file.");
+  });
+});
+
+it("gives the page three.js, with every file that its files import", async () => {
+  const { harness } = await host();
+  const seen = new Set<string>();
+  const visit = async (path: string): Promise<void> => {
+    if (seen.has(path)) return;
+    seen.add(path);
+    const answer = await harness.behavior.fetchHttp("GET", path);
+    expect([path, answer.status, answer.headers.get("content-type")]).toEqual([path, 200, "text/javascript; charset=utf-8"]);
+    const code = gunzipSync(await answer.arrayBuffer()).toString();
+    for (const [, name] of code.matchAll(/^(?:import|export|\}).* from '([^']+)';/gm)) {
+      expect(name).toMatch(/^\.\.?\//);
+      await visit(new URL(name!, `http://bb${path}`).pathname);
+    }
+  };
+  for (const file of Object.values(MODULES)) await visit(`${THREE_PATH}/${file}`);
+  expect(seen.size).toBe(8);
 });

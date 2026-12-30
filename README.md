@@ -1,10 +1,10 @@
 # A2UI for bb
 
 Agents answer with small interfaces: tables, charts, before/after pictures,
-options to pick from, and forms whose answer comes back to the agent. They
-describe them in [A2UI](https://a2ui.org) v1.0, and bb draws them in its own
-look. No HTML from the agent is shown and no script of it runs in the page. What
-a surface calculates runs in a sandbox.
+films, 3D models, options to pick from, and forms whose answer comes back to the
+agent. They describe them in [A2UI](https://a2ui.org) v1.0, and bb draws them in
+its own look. No HTML from the agent is shown and no script of it runs in the
+page. What a surface calculates runs in a sandbox.
 
 ![A comparison of two pictures, a report, a form and two options, light](docs/surfaces-light.png)
 ![The same in the dark](docs/surfaces-dark.png)
@@ -36,15 +36,18 @@ It needs bb 0.52 or newer.
 
 ## Parts
 
-- `spec/` is the format, bb's four components `Table`, `Chart`, `Compare` and
-  `Badge` and its function `js` as JSON Schema, and samples. DoubbleVision reads
-  the same.
+- `spec/` is the format, bb's five components `Table`, `Chart`, `Compare`,
+  `Badge` and `Model` and its function `js` as JSON Schema, and samples.
+  DoubbleVision reads the same.
 - `lib/surface.ts` reads and checks what an agent wrote; `lib/components.ts`
   checks each component. Neither draws anything.
 - `lib/action.ts` turns a tap into a message.
 - `lib/js.ts` makes the calls of `js`, one after another in a worker:
   `lib/js-page.ts` has the one of the page, `lib/js-check.ts` the one of
   `bb a2ui check`. Both run the code in `lib/js-sandbox.mjs`.
+- `lib/model-viewer.ts` draws `glb` and `stl` models with three.js. That is not
+  in the built page: `lib/three-files.ts` serves its files, and the page asks for
+  them when the first `Model` comes into view.
 - `lib/catalog.tsx`, `lib/styles.ts` hold the components and bb's theme.
 - `server.ts` sends, remembers what was sent, and reads files.
 

@@ -1,5 +1,5 @@
 // What components a surface may have and what belongs to each: A2UI's basic
-// ones and bb's four. Without any drawing, so that the server can check too.
+// ones and bb's five. Without any drawing, so that the server can check too.
 // The same is written down as JSON Schema in spec/catalog.json.
 import { getKnownSchemaKeys, PayloadValidator, RELAXED_VALIDATION, Catalog, type FunctionImplementation } from "@a2ui/web_core";
 import {
@@ -47,7 +47,12 @@ export const BadgeApi = {
   schema: z.object({ text: CommonSchemas.DynamicString, tone: z.enum(["neutral", "good", "warning", "bad", "accent"]).optional(), weight }).strict(),
 };
 
-export const OWN_APIS = [TableApi, ChartApi, CompareApi, BadgeApi];
+export const ModelApi = {
+  name: "Model",
+  schema: z.object({ url: CommonSchemas.DynamicString, description: CommonSchemas.DynamicString.optional(), weight }).strict(),
+};
+
+export const OWN_APIS = [TableApi, ChartApi, CompareApi, BadgeApi, ModelApi];
 const BASIC_APIS = [
   AudioPlayerApi, ButtonApi, CardApi, CheckBoxApi, ChoicePickerApi, ColumnApi, DateTimeInputApi, DividerApi, IconApi, ImageApi, ListApi, ModalApi, RowApi, SliderApi, TabsApi, TextApi, TextFieldApi, VideoApi,
 ];

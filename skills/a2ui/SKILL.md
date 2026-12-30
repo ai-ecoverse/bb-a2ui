@@ -1,6 +1,6 @@
 ---
 name: a2ui
-description: "Show something in the chat: a table, chart, report, diagram, mockup, map, before/after pictures, a calculator or explorer to play with, options to pick from, or a form whose answer comes back to you. Use it whenever you would make an HTML page, an inline-vis block or an artifact. Write an a2ui fenced block, or an .a2ui.json file for something large or lasting."
+description: "Show something in the chat: a table, chart, report, diagram, mockup, map, before/after pictures, a film, a 3D model, a calculator or explorer to play with, options to pick from, or a form whose answer comes back to you. Use it whenever you would make an HTML page, an inline-vis block or an artifact. Write an a2ui fenced block, or an .a2ui.json file for something large or lasting."
 ---
 
 # A2UI surfaces
@@ -17,10 +17,12 @@ in** something. Plain text stays plain text.
 | --- | --- |
 | compare two pictures | `Compare` |
 | look through pictures | `Image` in a `Row` or `List` |
+| watch a film or a screen recording | `Video` |
+| turn a 3D model | `Model` |
 | see how a number changes or differs | `Chart` |
 | read values in rows | `Table` |
 | choose one of a few things | a `Card` with a `Button` each |
-| see a mockup, a diagram, a map, a 3D view | `Image`, [drawn by you](#pictures) |
+| see a mockup, a diagram, a map | `Image`, [drawn by you](#pictures) |
 | play through a calculation or an explorer | `Slider`, `ChoicePicker` or `TextField`, and [`js`](#calculations) for all that follows from them |
 | answer several questions at once | `ChoicePicker`, `CheckBox`, `TextField`, `Slider`, one `Button` |
 
@@ -65,7 +67,9 @@ Everything takes an optional `weight` (its share of a `Row`). `*` = required.
 | `Text` | `text`* (Markdown: headings, bold, lists, links), `variant`: `body`, `caption` |
 | `Image` | `url`*, `description`, `fit`, `variant` |
 | `Icon` | `name`*, such as `check`, `warning`, `info`, `star` |
-| `Video`, `AudioPlayer` | `url`* |
+| `Video` | `url`* (an mp4, m4v, mov or webm), `posterUrl` |
+| `AudioPlayer` | `url`*, `description` |
+| `Model` | `url`* (a glb, stl or usdz), `description` (its caption) |
 | `Table` | `columns`* `[{"label","align"}]`, `rows`* (rows of texts and numbers) |
 | `Chart` | `kind`* `bar`, `line`, `area`, `point`; `data`* (objects), `x`*, `y`* (one key each), `series` (the key that tells several lines or bars apart), `title`, `unit`, `horizontal`, `height` |
 | `Compare` | `before`*, `after`* `{"url","label"}`, `description` |
@@ -105,6 +109,15 @@ Two versions go in a `Compare`, several in a `Card` each with a `Button`.
 
 `description` is for those who can't see the picture. Say what matters in it,
 "Settings as six rows, each with its value on the right", not "Mockup".
+
+## Films and models
+
+They are named like pictures. An mp4 with H.264 plays everywhere; a mov or webm
+may not. The reader starts a film and turns a model: neither does it by itself.
+
+A `Model` is best a `glb` with everything in it and without Draco or Meshopt
+compression. bb shows a `usdz` as a link that opens it. Put the file in the
+thread's storage: many sites don't let a page read their models.
 
 ## Answers
 
