@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
-import { Box3, Vector3 } from "three";
+import * as core from "three";
+import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { STLLoader } from "three/examples/jsm/loaders/STLLoader.js";
 import { expect, it } from "vitest";
 import { readModel } from "../lib/model-viewer";
+
+const three = { ...core, OrbitControls, RoomEnvironment, GLTFLoader, STLLoader };
 
 /** A glb with one triangle, 2 wide and 1 high. */
 function triangle(): ArrayBuffer {
@@ -36,7 +42,7 @@ function box(): string {
 }
 
 const bytes = (text: string) => new TextEncoder().encode(text).buffer;
-const size = async (file: ArrayBuffer) => new Box3().setFromObject(await readModel(file)).getSize(new Vector3()).toArray().map((side) => Math.round(side * 1000) / 1000);
+const size = async (file: ArrayBuffer) => new three.Box3().setFromObject(await readModel(three, file)).getSize(new three.Vector3()).toArray().map((side) => Math.round(side * 1000) / 1000);
 
 it("reads a glb, and an stl with its z upwards", async () => {
   expect(await size(triangle())).toEqual([2, 1, 0]);
@@ -44,5 +50,5 @@ it("reads a glb, and an stl with its z upwards", async () => {
 });
 
 it("refuses what holds no model", async () => {
-  for (const file of ["", "<!doctype html><p>Not found", "glTF and no more"]) await expect(readModel(bytes(file))).rejects.toThrow();
+  for (const file of ["", "<!doctype html><p>Not found", "glTF and no more"]) await expect(readModel(three, bytes(file))).rejects.toThrow();
 });

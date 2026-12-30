@@ -1,4 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { readModel, showModel } from "@/lib/model-viewer";
+import { loadThree } from "@/lib/three";
 
 /** A model to turn, or a link to its file where it can't be drawn: a usdz, a faulty file, a browser without WebGL. */
 export function Model({ url, description }: { url: string | undefined; description: string }) {
@@ -13,11 +15,11 @@ export function Model({ url, description }: { url: string | undefined; descripti
     const stopped = new AbortController();
     let stop = () => {};
     const show = async () => {
-      const [viewer, answer] = await Promise.all([import("@/lib/model-viewer"), fetch(url, { signal: stopped.signal })]);
+      const [three, answer] = await Promise.all([loadThree(), fetch(url, { signal: stopped.signal })]);
       if (!answer.ok) return setState("gone");
-      const model = await viewer.readModel(await answer.arrayBuffer());
+      const model = await readModel(three, await answer.arrayBuffer());
       if (stopped.signal.aborted) return;
-      stop = viewer.showModel(at, model);
+      stop = showModel(three, at, model);
       setState("shown");
     };
     const seen = new IntersectionObserver((entries) => {

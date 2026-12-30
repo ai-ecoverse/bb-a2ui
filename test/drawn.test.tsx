@@ -6,6 +6,9 @@ import { loadPluginApp, renderSlot } from "@get-bb/plugin-sdk/testing/app";
 import { cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
 
+// The page gets three.js from the server, and there is none here.
+vi.mock("../lib/three", async () => ({ loadThree: async () => ({ ...await import("three"), ...await import("three/examples/jsm/loaders/STLLoader.js") }) }));
+
 let app: Awaited<ReturnType<typeof loadPluginApp>>;
 const threads: Thread[] = [];
 /** What the worker has said while it is held back. */

@@ -10,6 +10,7 @@ import { actionForAgent, actionWords, CONTEXT_BYTES } from "./lib/action";
 import { checkComponent } from "./lib/components";
 import { checkCalls } from "./lib/js-check";
 import { LIMITS, mapFileAddresses, readPath, readSurface } from "./lib/surface";
+import { serveThree } from "./lib/three-files";
 import { rpcContract, type Sent, type SurfaceTarget } from "./contract";
 
 export type { rpcContract } from "./contract";
@@ -123,6 +124,8 @@ export default async function plugin(bb: BbPluginApi) {
       return { text: await textOf(target) };
     },
   });
+
+  serveThree(bb);
 
   bb.cli.register(
     defineCli({

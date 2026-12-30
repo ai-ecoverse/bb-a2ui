@@ -1,18 +1,14 @@
-// Draws a 3D model that the reader turns. This is all that uses three.js, and
-// is loaded only when a model comes into view: import it with `import()` alone.
-import {
-  Box3, type BufferGeometry, DirectionalLight, DoubleSide, Group, LoadingManager, MathUtils, type Material, Mesh, MeshStandardMaterial, type Object3D, PerspectiveCamera, PMREMGenerator, Scene, Sphere, Spherical, Texture, Vector3, WebGLRenderer,
-} from "three";
-import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { STLLoader } from "three/examples/jsm/loaders/STLLoader.js";
+// Draws a 3D model that the reader turns. It gets three.js handed in, and takes
+// only types from it: see lib/three.ts.
+import type { BufferGeometry, Material, Object3D, Texture, WebGLRenderer } from "three";
+import type { Three } from "@/lib/three";
 
 const FIELD = 35;
 const STEP = Math.PI / 12;
 
 /** The model in a glb or stl file, told apart by how the file begins. */
-export async function readModel(bytes: ArrayBuffer): Promise<Object3D> {
+export async function readModel(three: Three, bytes: ArrayBuffer): Promise<Object3D> {
+  const { Box3, DoubleSide, GLTFLoader, LoadingManager, Mesh, MeshStandardMaterial, Sphere, STLLoader } = three;
   let model: Object3D;
   if (new TextDecoder().decode(bytes.slice(0, 4)) === "glTF") {
     // A glb has all it needs inside. It doesn't get to load anything else.
@@ -34,7 +30,7 @@ export async function readModel(bytes: ArrayBuffer): Promise<Object3D> {
 // A page may have only a few WebGL contexts, a thread many models. So one
 // renderer draws them all, and each keeps its picture in a canvas of its own.
 let shared: { renderer: WebGLRenderer; surroundings: Texture } | null = null;
-function getRenderer() {
+function getRenderer({ PMREMGenerator, RoomEnvironment, WebGLRenderer }: Three) {
   if (shared === null) {
     const renderer = new WebGLRenderer({ antialias: true, alpha: true });
     const surroundings = new PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
@@ -43,7 +39,7 @@ function getRenderer() {
   return shared;
 }
 
-function free(model: Object3D) {
+function free({ Texture }: Three, model: Object3D) {
   model.traverse((part) => {
     const { geometry, material } = part as { geometry?: BufferGeometry; material?: Material | Material[] };
     geometry?.dispose();
@@ -55,8 +51,9 @@ function free(model: Object3D) {
 }
 
 /** Shows the model in the canvas until it is told to stop. It is drawn again only when it is turned or resized. */
-export function showModel(canvas: HTMLCanvasElement, model: Object3D): () => void {
-  const { renderer, surroundings } = getRenderer();
+export function showModel(three: Three, canvas: HTMLCanvasElement, model: Object3D): () => void {
+  const { Box3, DirectionalLight, Group, MathUtils, OrbitControls, PerspectiveCamera, Scene, Sphere, Spherical, Vector3 } = three;
+  const { renderer, surroundings } = getRenderer(three);
   const paper = canvas.getContext("2d")!;
   const { center, radius } = new Box3().setFromObject(model).getBoundingSphere(new Sphere());
   const middle = new Group().add(model);
@@ -129,6 +126,6 @@ export function showModel(canvas: HTMLCanvasElement, model: Object3D): () => voi
     canvas.removeEventListener("keydown", turn);
     box.removeEventListener("wheel", pass, { capture: true });
     controls.dispose();
-    free(model);
+    free(three, model);
   };
 }

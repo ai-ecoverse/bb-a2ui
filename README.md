@@ -45,8 +45,9 @@ It needs bb 0.52 or newer.
 - `lib/js.ts` makes the calls of `js`, one after another in a worker:
   `lib/js-page.ts` has the one of the page, `lib/js-check.ts` the one of
   `bb a2ui check`. Both run the code in `lib/js-sandbox.mjs`.
-- `lib/model-viewer.ts` draws `glb` and `stl` models with three.js. The page
-  loads it when the first `Model` comes into view.
+- `lib/model-viewer.ts` draws `glb` and `stl` models with three.js. That is not
+  in the built page: `lib/three-files.ts` serves its files, and the page asks for
+  them when the first `Model` comes into view.
 - `lib/catalog.tsx`, `lib/styles.ts` hold the components and bb's theme.
 - `server.ts` sends, remembers what was sent, and reads files.
 
