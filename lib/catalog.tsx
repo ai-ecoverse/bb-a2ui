@@ -3,10 +3,11 @@
 import { renderMarkdown } from "@a2ui/markdown-it";
 import { createComponentImplementation, type ReactCatalogComponent } from "@a2ui/react";
 import { Catalog, sanitizeMediaUrl } from "@a2ui/web_core";
-import { BASIC_FUNCTIONS, basicCatalog, ButtonApi, ImageApi, TextApi } from "@a2ui/web_core/catalogs/basic/v1";
+import { BASIC_FUNCTIONS, basicCatalog, ButtonApi, ImageApi, TextApi, VideoApi } from "@a2ui/web_core/catalogs/basic/v1";
 import { createContext, useContext, useLayoutEffect, useRef, useState } from "react";
 import { Chart } from "@/components/chart";
-import { BadgeApi, ChartApi, CompareApi, TableApi } from "@/lib/components";
+import { Model } from "@/components/model";
+import { BadgeApi, ChartApi, CompareApi, ModelApi, TableApi } from "@/lib/components";
 import { js, WaitingContext } from "@/lib/js-page";
 import { useSending } from "@/lib/sending";
 import { BB_CATALOG_ID } from "@/lib/surface";
@@ -74,6 +75,16 @@ const Badge = createComponentImplementation(BadgeApi, ({ props }) => {
   return <span className={`a2-badge a2-${tone}`}>{MARKS[tone] === "" ? null : <span aria-hidden="true">{MARKS[tone]}</span>}{props.text}</span>;
 });
 
+const ModelView = createComponentImplementation(ModelApi, ({ props }) => {
+  const url = sanitizeMediaUrl(props.url);
+  return <Model key={url} url={url} description={String(props.description ?? "")} />;
+});
+
+/** The basic one is as wide as the thread, so that a film of a phone is far too tall. */
+const Video = createComponentImplementation(VideoApi, ({ props }) => (
+  <video className="a2-video" src={sanitizeMediaUrl(props.url)} poster={sanitizeMediaUrl(props.posterUrl)} controls playsInline preload="metadata" />
+));
+
 const InButton = createContext(false);
 
 const FITS = { contain: "contain", cover: "cover", fill: "fill", none: "none", scaleDown: "scale-down" } as const;
@@ -128,7 +139,7 @@ const Button = createComponentImplementation(ButtonApi, ({ props, buildChild, co
   );
 });
 
-const own: ReactCatalogComponent[] = [Text, Table, ChartView, Compare, Badge, Image, Button];
+const own: ReactCatalogComponent[] = [Text, Table, ChartView, Compare, Badge, ModelView, Image, Video, Button];
 const names = new Set(own.map((component) => component.name));
 
 export const bbCatalog = new Catalog<ReactCatalogComponent>(

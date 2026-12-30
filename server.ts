@@ -69,7 +69,7 @@ export default async function plugin(bb: BbPluginApi) {
     }
   }
 
-  /** What a reader would see no picture for, in bb or in DoubbleVision. */
+  /** What a reader would see no picture, film or model for, in bb or in DoubbleVision. */
   async function picturesMissing(threadId: string, messages: unknown[]): Promise<string[]> {
     const wanted = new Map<string, () => Promise<string | null>>();
     mapFileAddresses(messages, (source, path) => {
@@ -80,7 +80,8 @@ export default async function plugin(bb: BbPluginApi) {
         if (target === null) return `${name}: This thread has no folder.`;
         const { rootPath, hostId } = await rootOf(target);
         const at = resolveHostPath({ rootPath, path });
-        return at !== null && (await bb.sdk.files.read({ path: at, rootPath, hostId }).then(() => true, () => false)) ? null : `${name}: There is no such file.`;
+        // A film may be longer than what `read` gives out, but it is there.
+        return at !== null && (await bb.sdk.files.read({ path: at, rootPath, hostId }).then(() => true, (error: unknown) => error instanceof BbHttpError && error.status === 413)) ? null : `${name}: There is no such file.`;
       });
       return name;
     });

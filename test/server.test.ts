@@ -1,3 +1,4 @@
+import { experimental_BbHttpError as BbHttpError } from "@get-bb/plugin-sdk";
 import { createFakePluginHost } from "@get-bb/plugin-sdk/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import plugin from "../server";
@@ -136,5 +137,18 @@ describe("bb a2ui check", () => {
     expect(await check("workspace:docs/a.png", false)).toContain("workspace:docs/a.png: There is no such file.");
     expect(await check("workspace:docs/a.svg")).toContain("Make it a PNG");
     expect(await check("https://example.com/a.png")).toBe("Fine\n");
+  });
+  it("takes films and models, also a film too long to be read whole", async () => {
+    const { harness, read } = await host();
+    const check = async (component: string, url: string, status: number | null = null) => {
+      read.mockResolvedValueOnce({ content: JSON.stringify({ createSurface: { surfaceId: "s", components: [{ id: "root", component, url }] } }), contentEncoding: "utf8", sizeBytes: 10 } as never);
+      if (status !== null) read.mockRejectedValueOnce(new BbHttpError({ status, code: null, message: "", body: null } as never));
+      return (await harness.behavior.runCli(["check", "a.a2ui.json"], { threadId: place.threadId })).stdout;
+    };
+    expect(await check("Video", "thread-storage:a.mov")).toBe("Fine\n");
+    expect(await check("Video", "thread-storage:a.mp4", 413)).toBe("Fine\n");
+    expect(await check("Video", "thread-storage:a.mp4", 404)).toContain("There is no such file.");
+    expect(await check("Model", "workspace:parts/a.glb")).toBe("Fine\n");
+    expect(await check("Model", "workspace:parts/a.glb", 404)).toContain("There is no such file.");
   });
 });

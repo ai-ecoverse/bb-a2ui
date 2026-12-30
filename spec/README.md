@@ -7,7 +7,7 @@ against `samples/`.
 | File | Holds |
 | --- | --- |
 | `message.schema.json` | one message of a surface |
-| `catalog.json` | bb's four components and its function |
+| `catalog.json` | bb's five components and its function |
 | `run.js.txt` | what a client evaluates for the function `js` |
 | `a2ui/common_types.json` | A2UI's own types, which the catalog refers to |
 | `samples/index.json` | limits, and what must come out of every sample |
@@ -86,6 +86,7 @@ All of A2UI's basic catalog, and:
 | `Chart` | Bars, lines, areas or points, up to six series. Names and numbers can be read without telling colours apart. |
 | `Compare` | Two pictures on top of each other with a divider to move. |
 | `Badge` | A word or two. `good`, `warning` and `bad` also have a sign. |
+| `Model` | A 3D model from a `glb`, `stl` or `usdz` file, turned by the reader and never by itself. What a client can't draw is a link that opens the file. |
 
 `charts` and `numbers` in `samples/index.json` say how rows become marks and
 how numbers are written.

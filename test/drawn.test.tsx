@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Surfaces with calculations, as the page draws them.
+// Surfaces with calculations, films and models, as the page draws them.
 import { readFileSync } from "node:fs";
 import { Worker as Thread } from "node:worker_threads";
 import { loadPluginApp, renderSlot } from "@get-bb/plugin-sdk/testing/app";
@@ -41,6 +41,7 @@ function draw(code: string) {
   const slot = renderSlot(app.codeFenceRenderers[0]!, { code, language: "a2ui", status: "complete", index: 0, message, Original: () => null } as never);
   const { container } = slot;
   return {
+    container,
     says: (text: string) => waitFor(() => expect(container.textContent).toContain(text)),
     text: () => container.querySelector(".a2ui-surface")!.textContent!,
     isBusy: () => container.querySelector("[aria-busy]") !== null,
@@ -94,4 +95,40 @@ it("says when a call fails, and takes that back when it works again", async () =
   move("Years", 4);
   await says("After 4 years");
   await waitFor(() => expect(text()).not.toContain("can't be shown"));
+});
+
+it("shows a film with the browser's controls, and starts nothing", () => {
+  const { container } = draw(JSON.stringify({ createSurface: { surfaceId: "s", components: [{ id: "root", component: "Video", url: "thread-storage:films/a.mp4" }] } }));
+  const film = container.querySelector("video")!;
+  expect([film.getAttribute("src"), film.controls, film.autoplay]).toEqual([`${window.location.origin}/api/v1/threads/thr_1/thread-storage/files/films/a.mp4`, true, false]);
+});
+
+it("fetches a model once it comes into view, and links to what it can't draw", async () => {
+  let comeIntoView = () => {};
+  vi.stubGlobal("IntersectionObserver", class {
+    constructor(tell: (entries: unknown[]) => void) { comeIntoView = () => tell([{ isIntersecting: true }]); }
+    observe() {}
+    disconnect() {}
+  });
+  const fetched = vi.fn(async (url: string) => new Response(url.endsWith("gone.glb") ? null : "no model", { status: url.endsWith("gone.glb") ? 404 : 200 }));
+  vi.stubGlobal("fetch", fetched);
+  const model = (url: string) => draw(JSON.stringify({ createSurface: { surfaceId: "s", components: [{ id: "root", component: "Model", url, description: "The bracket" }] } })).container;
+  const address = `${window.location.origin}/api/v1/threads/thr_1/thread-storage/files/parts`;
+
+  const glb = model("thread-storage:parts/a.glb");
+  expect(glb.querySelector("canvas")).not.toBeNull();
+  expect(fetched).not.toHaveBeenCalled();
+  comeIntoView();
+  await waitFor(() => expect(glb.querySelector("a")?.getAttribute("href")).toBe(`${address}/a.glb`));
+  expect(fetched).toHaveBeenCalledTimes(1);
+
+  const gone = model("thread-storage:parts/gone.glb");
+  comeIntoView();
+  await waitFor(() => expect(gone.textContent).toContain("This model can't be shown."));
+  expect(gone.querySelector("a")).toBeNull();
+
+  const usdz = model("thread-storage:parts/a.usdz");
+  expect([usdz.querySelector("a")?.getAttribute("href"), usdz.querySelector("canvas")]).toEqual([`${address}/a.usdz`, null]);
+  const outside = model("thread-storage:../a.usdz");
+  expect([outside.querySelector("a"), outside.textContent]).toEqual([null, expect.stringContaining("This model can't be shown.")]);
 });
