@@ -3,8 +3,10 @@
   "extends": ["github>ai-ecoverse/slicc-shared-web", "github>ai-ecoverse/.github:bb-plugins"],
   "packageRules": [
     {
-      "description": "Hold zod below 4. @a2ui/react and @a2ui/web_core carry their own zod 3, and component schemas written with zod 4 do not type-check against them (lib/catalog.tsx, lib/components.ts). Lift this rule when @a2ui/react moves to zod 4.",
-      "matchPackageNames": ["zod"],
+      "description": "Hold zod below 4. Reason: @a2ui/react and @a2ui/web_core carry their own zod 3 (peer zod ^3.25.76 in 0.17.3), and component schemas written with zod 4 do not type-check against them (lib/catalog.tsx, lib/components.ts). Ends when a @a2ui/react release accepts zod 4 (npm view @a2ui/react peerDependencies.zod). The bb-* plugins coordinator (thread thr_5p6zx9eyrb) checks that at every reminder, then lifts this rule and bumps both.",
+      "matchPackageNames": [
+        "zod"
+      ],
       "allowedVersions": "<4"
     }
   ]
